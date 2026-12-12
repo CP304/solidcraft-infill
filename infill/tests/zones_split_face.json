@@ -1,0 +1,36 @@
+{
+  "entry": "infill",
+  "design": "plate_with_boss.sc",
+  "params": {
+    "body": [
+      {
+        "type": "body",
+        "name": "Teil"
+      }
+    ],
+    "pattern": "triangles",
+    "density": 25,
+    "split_faces": [
+      {
+        "type": "face",
+        "body": "Teil",
+        "index": 16,
+        "point": [
+          -5.0,
+          -0.3245553203367587,
+          11.67544467966324
+        ]
+      }
+    ],
+    "regions": "[{\"point\": [-30, 0, 5], \"pattern\": \"stars\", \"density\": 40}]",
+    "calibrate": true
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 28042.876
+      }
+    }
+  }
+}

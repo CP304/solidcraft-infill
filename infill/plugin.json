@@ -1,0 +1,427 @@
+{
+  "id": "infill",
+  "name": "Infill",
+  "version": "0.1.0",
+  "description": "Models slicer infill as real geometry: walls, top and bottom layers and an infill pattern of a chosen density, in zones split at faces or planes.",
+  "capabilities": [
+    "commands@0.2"
+  ],
+  "runtime": {
+    "module": "infill.wasm",
+    "commands": [
+      "inspect.measure",
+      "model.faces",
+      "parameters.list",
+      "parameters.add",
+      "parameters.change",
+      "solid.move",
+      "solid.shell",
+      "solid.combine",
+      "solid.split_body",
+      "body.rename",
+      "sketch.create",
+      "sketch.circle.center",
+      "sketch.rectangle.center",
+      "sketch.line",
+      "sketch.pattern.rectangular",
+      "sketch.finish",
+      "solid.extrude",
+      "solid.cell_grid",
+      "solid.box",
+      "timeline.copy",
+      "timeline.paste",
+      "timeline.inspect",
+      "timeline.edit",
+      "timeline.group"
+    ],
+    "entries": [
+      {
+        "name": "infill",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/infill.svg",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Build infill",
+          "required": [
+            "body"
+          ],
+          "properties": {
+            "body": {
+              "type": "array",
+              "title": "Body",
+              "description": "The body to fill",
+              "minItems": 1,
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            },
+            "features": {
+              "type": "string",
+              "title": "Only these features",
+              "default": "",
+              "description": "Feature names, comma-separated: fill only the geometry these features made. Empty: the whole body."
+            },
+            "pattern": {
+              "type": "string",
+              "title": "Pattern",
+              "default": "grid",
+              "x-solidcraft-section": "Infill",
+              "oneOf": [
+                {
+                  "const": "honeycomb",
+                  "title": "Honeycomb",
+                  "x-solidcraft-image": "pictures/honeycomb.png"
+                },
+                {
+                  "const": "grid",
+                  "title": "Grid",
+                  "x-solidcraft-image": "pictures/grid.png"
+                },
+                {
+                  "const": "triangles",
+                  "title": "Triangles",
+                  "x-solidcraft-image": "pictures/triangles.png"
+                },
+                {
+                  "const": "stars",
+                  "title": "Stars (tri-hexagon)",
+                  "x-solidcraft-image": "pictures/stars.png"
+                },
+                {
+                  "const": "aligned",
+                  "title": "Aligned rectilinear",
+                  "x-solidcraft-image": "pictures/aligned.png"
+                },
+                {
+                  "const": "cubic",
+                  "title": "Cubic",
+                  "x-solidcraft-image": "pictures/cubic.png"
+                },
+                {
+                  "const": "lateral",
+                  "title": "Lateral lattice",
+                  "x-solidcraft-image": "pictures/lateral.png"
+                }
+              ]
+            },
+            "density": {
+              "type": "number",
+              "title": "Density %",
+              "default": 20,
+              "minimum": 2,
+              "maximum": 90
+            },
+            "angle": {
+              "type": "number",
+              "title": "Infill angle °",
+              "default": 0
+            },
+            "infill_lines": {
+              "type": "string",
+              "title": "Lines per infill wall",
+              "default": "2",
+              "oneOf": [
+                {
+                  "const": "1",
+                  "title": "1 line per infill wall",
+                  "x-solidcraft-image": "pictures/lines_1.png"
+                },
+                {
+                  "const": "2",
+                  "title": "2 lines per infill wall",
+                  "x-solidcraft-image": "pictures/lines_2.png"
+                },
+                {
+                  "const": "3",
+                  "title": "3 lines per infill wall",
+                  "x-solidcraft-image": "pictures/lines_3.png"
+                },
+                {
+                  "const": "4",
+                  "title": "4 lines per infill wall",
+                  "x-solidcraft-image": "pictures/lines_4.png"
+                }
+              ]
+            },
+            "line_width": {
+              "type": "number",
+              "title": "Line width",
+              "default": 0.45,
+              "minimum": 0.1,
+              "unit": "mm",
+              "x-solidcraft-section": "Walls"
+            },
+            "layer_height": {
+              "type": "number",
+              "title": "Layer height",
+              "default": 0.2,
+              "minimum": 0.05,
+              "unit": "mm"
+            },
+            "wall_loops": {
+              "type": "string",
+              "title": "Wall loops",
+              "default": "3",
+              "oneOf": [
+                {
+                  "const": "0",
+                  "title": "No walls",
+                  "x-solidcraft-image": "pictures/walls_0.png"
+                },
+                {
+                  "const": "1",
+                  "title": "1 wall loop",
+                  "x-solidcraft-image": "pictures/walls_1.png"
+                },
+                {
+                  "const": "2",
+                  "title": "2 wall loops",
+                  "x-solidcraft-image": "pictures/walls_2.png"
+                },
+                {
+                  "const": "3",
+                  "title": "3 wall loops",
+                  "x-solidcraft-image": "pictures/walls_3.png"
+                },
+                {
+                  "const": "4",
+                  "title": "4 wall loops",
+                  "x-solidcraft-image": "pictures/walls_4.png"
+                },
+                {
+                  "const": "5",
+                  "title": "5 wall loops",
+                  "x-solidcraft-image": "pictures/walls_5.png"
+                },
+                {
+                  "const": "6",
+                  "title": "6 wall loops",
+                  "x-solidcraft-image": "pictures/walls_6.png"
+                }
+              ]
+            },
+            "top_layers": {
+              "type": "string",
+              "title": "Top layers",
+              "default": "4",
+              "oneOf": [
+                {
+                  "const": "0",
+                  "title": "No top skin",
+                  "x-solidcraft-image": "pictures/top_0.png"
+                },
+                {
+                  "const": "1",
+                  "title": "1 top layer",
+                  "x-solidcraft-image": "pictures/top_1.png"
+                },
+                {
+                  "const": "2",
+                  "title": "2 top layers",
+                  "x-solidcraft-image": "pictures/top_2.png"
+                },
+                {
+                  "const": "3",
+                  "title": "3 top layers",
+                  "x-solidcraft-image": "pictures/top_3.png"
+                },
+                {
+                  "const": "4",
+                  "title": "4 top layers",
+                  "x-solidcraft-image": "pictures/top_4.png"
+                },
+                {
+                  "const": "5",
+                  "title": "5 top layers",
+                  "x-solidcraft-image": "pictures/top_5.png"
+                },
+                {
+                  "const": "6",
+                  "title": "6 top layers",
+                  "x-solidcraft-image": "pictures/top_6.png"
+                },
+                {
+                  "const": "7",
+                  "title": "7 top layers",
+                  "x-solidcraft-image": "pictures/top_7.png"
+                },
+                {
+                  "const": "8",
+                  "title": "8 top layers",
+                  "x-solidcraft-image": "pictures/top_8.png"
+                }
+              ]
+            },
+            "bottom_layers": {
+              "type": "string",
+              "title": "Bottom layers",
+              "default": "4",
+              "oneOf": [
+                {
+                  "const": "0",
+                  "title": "No bottom skin",
+                  "x-solidcraft-image": "pictures/bottom_0.png"
+                },
+                {
+                  "const": "1",
+                  "title": "1 bottom layer",
+                  "x-solidcraft-image": "pictures/bottom_1.png"
+                },
+                {
+                  "const": "2",
+                  "title": "2 bottom layers",
+                  "x-solidcraft-image": "pictures/bottom_2.png"
+                },
+                {
+                  "const": "3",
+                  "title": "3 bottom layers",
+                  "x-solidcraft-image": "pictures/bottom_3.png"
+                },
+                {
+                  "const": "4",
+                  "title": "4 bottom layers",
+                  "x-solidcraft-image": "pictures/bottom_4.png"
+                },
+                {
+                  "const": "5",
+                  "title": "5 bottom layers",
+                  "x-solidcraft-image": "pictures/bottom_5.png"
+                },
+                {
+                  "const": "6",
+                  "title": "6 bottom layers",
+                  "x-solidcraft-image": "pictures/bottom_6.png"
+                },
+                {
+                  "const": "7",
+                  "title": "7 bottom layers",
+                  "x-solidcraft-image": "pictures/bottom_7.png"
+                },
+                {
+                  "const": "8",
+                  "title": "8 bottom layers",
+                  "x-solidcraft-image": "pictures/bottom_8.png"
+                }
+              ]
+            },
+            "split_faces": {
+              "type": "array",
+              "title": "Split at faces",
+              "description": "Flat faces whose planes split the infill into zones",
+              "x-solidcraft-section": "Zones",
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "split_planes": {
+              "type": "string",
+              "title": "Split at planes",
+              "default": "",
+              "description": "Axis planes, e.g. x=10; z=5"
+            },
+            "zone_faces": {
+              "type": "array",
+              "title": "Second zone at",
+              "description": "A face next to each zone that gets the second settings",
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "zone_pattern": {
+              "type": "string",
+              "title": "Second zone pattern",
+              "default": "honeycomb",
+              "oneOf": [
+                {
+                  "const": "honeycomb",
+                  "title": "Honeycomb",
+                  "x-solidcraft-image": "pictures/honeycomb.png"
+                },
+                {
+                  "const": "grid",
+                  "title": "Grid",
+                  "x-solidcraft-image": "pictures/grid.png"
+                },
+                {
+                  "const": "triangles",
+                  "title": "Triangles",
+                  "x-solidcraft-image": "pictures/triangles.png"
+                },
+                {
+                  "const": "stars",
+                  "title": "Stars (tri-hexagon)",
+                  "x-solidcraft-image": "pictures/stars.png"
+                },
+                {
+                  "const": "aligned",
+                  "title": "Aligned rectilinear",
+                  "x-solidcraft-image": "pictures/aligned.png"
+                },
+                {
+                  "const": "cubic",
+                  "title": "Cubic",
+                  "x-solidcraft-image": "pictures/cubic.png"
+                },
+                {
+                  "const": "lateral",
+                  "title": "Lateral lattice",
+                  "x-solidcraft-image": "pictures/lateral.png"
+                }
+              ]
+            },
+            "zone_density": {
+              "type": "number",
+              "title": "Second zone density %",
+              "default": 60,
+              "minimum": 2,
+              "maximum": 90
+            },
+            "calibrate": {
+              "type": "boolean",
+              "title": "Match density to the real zone",
+              "default": true,
+              "x-solidcraft-section": "Advanced"
+            },
+            "lateral_angle": {
+              "type": "number",
+              "title": "Lateral lattice tilt °",
+              "default": 45,
+              "minimum": 10,
+              "maximum": 70
+            },
+            "regions": {
+              "type": "string",
+              "title": "Zones as JSON",
+              "default": "",
+              "description": "[{\"point\":[x,y,z],\"pattern\":\"grid\",\"density\":30,\"angle\":0}]: the zone nearest each point"
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Infill"
+          }
+        ]
+      }
+    ],
+    "limits": {
+      "fuel": 1000000000,
+      "memory_mib": 32,
+      "deadline_ms": 5000
+    }
+  }
+}

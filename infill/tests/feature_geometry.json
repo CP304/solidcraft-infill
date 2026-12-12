@@ -1,0 +1,25 @@
+{
+  "entry": "infill",
+  "design": "plate_with_boss.sc",
+  "params": {
+    "body": [
+      {
+        "type": "body",
+        "name": "Teil"
+      }
+    ],
+    "features": "Dom",
+    "pattern": "cubic",
+    "density": 30,
+    "wall_loops": 2,
+    "calibrate": true
+  },
+  "expect": {
+    "model": {
+      "body_count": 1,
+      "total": {
+        "volume_mm3": 49875.676
+      }
+    }
+  }
+}
