@@ -10,7 +10,9 @@
     ],
     "pattern": "triangles",
     "density": 25,
-    "split_faces": [
+    "zone_count": 2,
+    "z2_cut": "face",
+    "z2_face": [
       {
         "type": "face",
         "body": "Teil",
@@ -22,14 +24,15 @@
         ]
       }
     ],
-    "regions": "[{\"point\": [-30, 0, 5], \"pattern\": \"stars\", \"density\": 40}]",
-    "calibrate": true
+    "z2_side": "plus",
+    "z2_pattern": "stars",
+    "z2_density": 40
   },
   "expect": {
     "model": {
       "body_count": 1,
       "total": {
-        "volume_mm3": 28042.876
+        "volume_mm3": 29144.667
       }
     }
   }

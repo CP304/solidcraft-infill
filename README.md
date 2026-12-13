@@ -2,29 +2,33 @@
 
 A SolidCraft plugin that models slicer infill as real geometry. Pick a body, click **Infill** on
 the Model ribbon, and the body becomes walls, top and bottom skins and an infill pattern of the
-density you ask for. The core can be split at flat faces or axis planes into zones with their own
-pattern and density, for example dense around screw bosses and light in the field.
+density you ask for. Up to eight zones, each one side of a base plane (XY, XZ, YZ) or of a flat
+face of the part, with an offset, get their own pattern and density or wall spacing, for example
+dense around screw bosses and light in the field. The dialog is in German.
 
 ![Housing lid in SolidCraft: honeycomb 15 % in the field, grid 50 % at the ends, 54 % less material](docs/live_lid_section.png)
 
-![Two zones split at a face: stars 40 % and triangles 25 %](docs/zones_split_face.png)
+![Built from the German dialog in SolidCraft: grid 20 % in the field, honeycomb 40 % right of the YZ plane at x = 20](docs/live_zones_section.png)
+
+<img src="docs/live_dialog_zones.png" alt="The dialog: zones 2 and 3, split at a face with an offset" width="300"> <img src="docs/live_dialog.png" alt="Pattern gallery with concentric and 3D honeycomb" width="300">
 
 Slice the result with **0 % infill** and the walls as modelled: the slicer then prints exactly
 what is in the model.
 
 ## What it makes
 
-| Setting | Meaning |
+| Setting (dialog) | Meaning |
 |---|---|
-| Body | the body to fill (takes the current selection) |
-| Only these features | fill only the geometry these features made, e.g. `Boss`; the rest stays solid |
-| Pattern, Density %, Infill angle | honeycomb, grid, triangles, stars (tri-hexagon), aligned rectilinear, cubic, lateral lattice |
-| Lines per infill wall | infill wall width = lines × line width |
-| Line width, Layer height, Wall loops, Top/Bottom layers | wall = loops × line width, skins = layers × layer height; the choice lists show a picture of each setting |
-| Split at faces / planes | flat faces (their planes) and axis planes such as `x=10; z=5` cut the core into zones |
-| Second zone at, pattern, density | the zone next to each picked face gets the second settings |
-| Zones as JSON | any number of zones: `[{"point":[x,y,z],"pattern":"grid","density":30}]`, the zone nearest each point |
-| Match density to the real zone | corrects the spacing until the measured fill meets the density (default on) |
+| Körper | the body to fill (takes the current selection) |
+| Nur diese Features | fill only the geometry these features made, e.g. `Boss`; the rest stays solid |
+| Muster, Füllgrad %, Winkel ° | grid, honeycomb, triangles, stars (tri-hexagon), aligned rectilinear, cubic, lateral lattice, concentric and 3D honeycomb (approximated), each with a picture |
+| oder Wandabstand mm | 0: spacing from the density; otherwise this spacing, and the density is only reported |
+| Linienbreite, Schichthöhe, Wandlinien, Deck-/Bodenschichten | wall = loops × line width, skins = layers × layer height; plain number fields, no upper limit |
+| Anzahl Zonen | 1 to 8. Zone 1 is the main setting; zones 2 to 8 each open their own section |
+| Zone k: Trennen an, Fläche, Versatz mm | XY, XZ or YZ plane at the offset, or a flat face of the part moved by the offset along its normal |
+| Zone k: Zone liegt auf | the plus side (+X/+Y/+Z, whichever the normal is closest to) or the minus side |
+| Zone k: Muster, Füllgrad, Wandabstand | the settings of that zone; a later zone overrides the earlier ones where they overlap |
+| Füllgrad am echten Teil abgleichen | corrects the spacing until the measured fill meets the density (default on) |
 
 Everything is ordinary SolidCraft features in one timeline folder, `Infill: <body>`. The settings
 are design parameters (`inf1_line_width`, `inf1_density1`, …): change one and the infill
@@ -63,34 +67,33 @@ solidcraft-cli exec plugin.inspect '{"path":"C:/path/to/infill"}'   # gives "app
 |---|---|---|
 | `body` | (required) | `[{"type":"body","name":"Body1"}]` |
 | `features` | `""` | timeline feature names, comma-separated |
-| `pattern` | `grid` | `honeycomb`, `grid`, `triangles`, `stars`, `aligned`, `cubic`, `lateral` |
-| `density` | `20` | percent |
+| `pattern` | `grid` | `grid`, `honeycomb`, `triangles`, `stars`, `aligned`, `cubic`, `lateral`, `concentric`, `honeycomb3d` |
+| `density`, `spacing` | `20`, `0` | percent; wall spacing in mm, 0 = from the density |
 | `angle` | `0` | degrees |
-| `infill_lines` | `2` | lines per infill wall, 1 to 4 (a number, or the text `"2"` the dialog sends) |
 | `line_width`, `layer_height` | `0.45`, `0.2` | mm |
-| `wall_loops`, `top_layers`, `bottom_layers` | `3`, `4`, `4` | counts (walls 0 to 6, layers 0 to 8; number or text); 0 leaves that skin out |
-| `split_faces` | none | `[{"type":"face","body":"Body1","index":N,"point":[x,y,z]}]`, flat faces (`model.faces` lists indices) |
-| `split_planes` | `""` | `x=10; z=5`, separated by `;` |
-| `zone_faces` | none | face picks as above; every zone next to one gets the second settings |
-| `zone_pattern`, `zone_density` | `honeycomb`, `60` | |
-| `regions` | `""` | JSON text: `[{"point":[x,y,z],"pattern":"stars","density":40,"angle":0}]`; each entry sets the zone nearest its point |
+| `wall_loops`, `top_layers`, `bottom_layers` | `3`, `4`, `4` | whole numbers; 0 leaves that skin out |
+| `zone_count` | `1` | 1 to 8 |
+| `z<k>_cut` | `xy` | `xy`, `xz`, `yz` or `face` (k = 2 to 8) |
+| `z<k>_face` | none | `[{"type":"face","body":"Body1","index":N,"point":[x,y,z]}]`, a flat face (`model.faces` lists indices) |
+| `z<k>_offset` | `10·(k−1)` | mm: the plane's position, or the distance from the face |
+| `z<k>_side` | `plus` | `plus` or `minus` |
+| `z<k>_pattern`, `z<k>_density`, `z<k>_spacing` | `honeycomb`, `40`, `0` | as for zone 1 |
 | `calibrate` | `true` | match real fill to the density |
-| `lateral_angle` | `45` | degrees, tilt of the lateral lattice |
+| `infill_lines` | `2` | script only: infill wall width = lines × line width |
 
-Limits: density 2 to 90 % (stars and cubic reach at most 74 %), `infill_lines` 1 to 4,
-`lateral_angle` 10 to 70. A zone no picked face or region point names gets the main settings.
+Limits: density 2 to 90 % (stars and cubic reach at most 74 %, 3D honeycomb 80 %).
 
 `plugin.run` answers `{"result": …, "usage": …}`. The result: `body`, `zones` (each with `zone`,
-`pattern`, `density_target` and `density_real` as fractions, `core_mm3`),
+`pattern`, `density_target` and `density_real` as fractions, `spacing_mm`, `pieces`, `core_mm3`),
 `volume_before_mm3`, `volume_after_mm3`, `closed`, `extra_bodies` (empty when all is well),
-`notices` (for example a split plane that misses the part), `parameters` (the prefix).
+`notices` (for example a zone plane that misses the part, or a curved face), `parameters` (the prefix).
 The design parameters to edit later: `infN_line_width`, `infN_layer_height`, `infN_wall_loops`,
-`infN_top_layers`, `infN_bottom_layers`, `infN_infill_lines`, `infN_alpha` (lateral tilt) and
-`infN_density<i>` per zone, a fraction (0.25). Derived from them: `infN_w` (infill wall width) and
-`infN_space<i>` (wall spacing). `density_real` is measured during the run; after an edit, measure
+`infN_top_layers`, `infN_bottom_layers`, `infN_infill_lines`, `infN_alpha` (lateral tilt, 45°) and
+`infN_density<k>` per zone, a fraction (0.25). Derived from them: `infN_w` (infill wall width) and
+`infN_space<k>` (wall spacing; a number when set by hand). `density_real` is measured during the run; after an edit, measure
 the body.
 
-A run takes from about twenty seconds (one zone, small part) to five or six minutes (three zones
+A run takes from about twenty seconds (one zone, small part) to ten minutes or more (two or three zones
 on a 120 × 80 mm lid); a rebuild after a parameter change takes one to two and a half minutes.
 The time is SolidCraft's booleans. Each zone's infill is built as one body inside the zone (the
 lattice tied to a 0.05 mm skin) and only then joined to the part, so edits that change how many
@@ -98,13 +101,20 @@ pieces a pattern makes rebuild without stray bodies.
 
 ## Limits
 
-- Cubic and lateral lattices tilt their walls; the others are upright prisms. Gyroid and 3D
-  honeycomb are not in this version.
-- `Only these features` copies the features as new bodies. Their inputs are copied as
-  expressions, so they follow parameters, but not later edits typed into the original feature:
-  run the command again after such an edit.
-- At most 12 zones; a plugin run may call at most 256 SolidCraft commands (`host_calls`), about
-  25 per zone.
+- Cubic and lateral lattices tilt their walls; the others are upright. 3D honeycomb is an
+  approximation built from slabs one cell high, every other one shifted half a cell, so each slab's
+  walls stand on the crossings of the one below.
+- Gyroid is not in this version: sine walls built from SolidCraft features made the booleans too
+  slow (minutes per zone) and unreliable.
+- Concentric rings follow the zone's outline, at most six; their count is laid out once, so they
+  are not calibrated (the real fill is reported).
+- Zones split at flat faces only; a curved face is reported and its zone left out. SolidCraft's
+  plugin forms cannot pick origin planes, so base planes are chosen from a list.
+- `Nur diese Features` copies the features as new bodies. Their inputs are copied as expressions,
+  so they follow parameters, but not later edits typed into the original feature: run the command
+  again after such an edit.
+- A plugin run may call at most 256 SolidCraft commands (`host_calls`): about 25 per zone piece,
+  more for concentric. Eight zones with heavy patterns can reach that.
 - Honeycomb uses `solid.cell_grid`, which stops at 1000 cells: for big parts at low density use a
   line pattern.
 
@@ -119,7 +129,7 @@ cargo install wasm-tools --locked
 ```
 
 `build.ps1` compiles `infill-src`, wraps it as a component into `infill/infill.wasm`, runs
-`solidcraft-cli plugin check` and `plugin test --require-cases` (three cases on
+`solidcraft-cli plugin check` and `plugin test --require-cases` (four cases on
 `tests/plate_with_boss.sc`) and writes `infill.zip`.
 
 ## License

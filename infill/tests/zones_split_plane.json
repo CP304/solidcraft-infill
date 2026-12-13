@@ -10,28 +10,23 @@
     ],
     "pattern": "grid",
     "density": 20,
-    "split_planes": "x=10",
-    "zone_faces": [
-      {
-        "type": "face",
-        "body": "Teil",
-        "index": 0,
-        "point": [
-          25,
-          0,
-          10
-        ]
-      }
-    ],
-    "zone_pattern": "honeycomb",
-    "zone_density": 60,
-    "calibrate": false
+    "zone_count": 3,
+    "z2_cut": "yz",
+    "z2_offset": 10,
+    "z2_side": "plus",
+    "z2_pattern": "honeycomb",
+    "z2_density": 60,
+    "z3_cut": "xy",
+    "z3_offset": 6,
+    "z3_side": "minus",
+    "z3_pattern": "concentric",
+    "z3_spacing": 5
   },
   "expect": {
     "model": {
       "body_count": 1,
       "total": {
-        "volume_mm3": 30606.803
+        "volume_mm3": 26312.767
       }
     }
   }
