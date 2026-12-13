@@ -10,7 +10,6 @@
     ],
     "pattern": "triangles",
     "density": 25,
-    "zone_count": 2,
     "z2_cut": "face",
     "z2_face": [
       {
@@ -26,7 +25,8 @@
     ],
     "z2_side": "plus",
     "z2_pattern": "stars",
-    "z2_density": 40
+    "z2_density": 40,
+    "z2_on": true
   },
   "expect": {
     "model": {

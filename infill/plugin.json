@@ -173,14 +173,12 @@
               "default": 4,
               "minimum": 0
             },
-            "zone_count": {
-              "type": "integer",
-              "title": "Anzahl Zonen (1–8)",
-              "default": 1,
-              "minimum": 1,
-              "maximum": 8,
+            "z2_on": {
+              "type": "boolean",
+              "title": "+ Zone 2 hinzufügen",
+              "default": false,
               "x-solidcraft-section": "Zonen",
-              "description": "Zone 1 ist die Grundfüllung oben; jede weitere Zone ist eine Seite einer Ebene oder Fläche und überschreibt die Zonen davor"
+              "description": "Zone 1 ist die Grundfüllung oben; jede weitere Zone ist eine Seite einer Ebene oder Fläche und überschreibt die Zonen davor. Abwählen entfernt die Zone."
             },
             "z2_cut": {
               "type": "string",
@@ -188,15 +186,11 @@
               "default": "xy",
               "x-solidcraft-section": "Zone 2",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -226,15 +220,11 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "zone_count",
-                    "in": [
-                      2,
-                      3,
-                      4,
-                      5,
-                      6,
-                      7,
-                      8
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      }
                     ]
                   },
                   {
@@ -256,15 +246,11 @@
               "default": 10,
               "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -273,15 +259,11 @@
               "title": "Zone liegt auf",
               "default": "plus",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -300,15 +282,11 @@
               "title": "Muster",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -366,15 +344,11 @@
               "minimum": 2,
               "maximum": 90,
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -385,15 +359,25 @@
               "minimum": 0,
               "description": "0 = aus dem Füllgrad",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z3_on": {
+              "type": "boolean",
+              "title": "+ Zone 3 hinzufügen",
+              "default": false,
+              "description": "Abwählen entfernt die Zone",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -403,14 +387,15 @@
               "default": "xy",
               "x-solidcraft-section": "Zone 3",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -440,14 +425,15 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "zone_count",
-                    "in": [
-                      3,
-                      4,
-                      5,
-                      6,
-                      7,
-                      8
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z3_on",
+                        "eq": true
+                      }
                     ]
                   },
                   {
@@ -469,14 +455,15 @@
               "default": 20,
               "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -485,14 +472,15 @@
               "title": "Zone liegt auf",
               "default": "plus",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -511,14 +499,15 @@
               "title": "Muster",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -576,14 +565,15 @@
               "minimum": 2,
               "maximum": 90,
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -594,14 +584,33 @@
               "minimum": 0,
               "description": "0 = aus dem Füllgrad",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z4_on": {
+              "type": "boolean",
+              "title": "+ Zone 4 hinzufügen",
+              "default": false,
+              "description": "Abwählen entfernt die Zone",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -611,13 +620,19 @@
               "default": "xy",
               "x-solidcraft-section": "Zone 4",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -647,13 +662,19 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "zone_count",
-                    "in": [
-                      4,
-                      5,
-                      6,
-                      7,
-                      8
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z3_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z4_on",
+                        "eq": true
+                      }
                     ]
                   },
                   {
@@ -675,13 +696,19 @@
               "default": 30,
               "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -690,13 +717,19 @@
               "title": "Zone liegt auf",
               "default": "plus",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -715,13 +748,19 @@
               "title": "Muster",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -779,13 +818,19 @@
               "minimum": 2,
               "maximum": 90,
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -796,13 +841,41 @@
               "minimum": 0,
               "description": "0 = aus dem Füllgrad",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  4,
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z5_on": {
+              "type": "boolean",
+              "title": "+ Zone 5 hinzufügen",
+              "default": false,
+              "description": "Abwählen entfernt die Zone",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -812,12 +885,23 @@
               "default": "xy",
               "x-solidcraft-section": "Zone 5",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -847,12 +931,23 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "zone_count",
-                    "in": [
-                      5,
-                      6,
-                      7,
-                      8
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z3_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z4_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z5_on",
+                        "eq": true
+                      }
                     ]
                   },
                   {
@@ -874,12 +969,23 @@
               "default": 40,
               "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -888,12 +994,23 @@
               "title": "Zone liegt auf",
               "default": "plus",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -912,12 +1029,23 @@
               "title": "Muster",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -975,12 +1103,23 @@
               "minimum": 2,
               "maximum": 90,
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -991,12 +1130,49 @@
               "minimum": 0,
               "description": "0 = aus dem Füllgrad",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  5,
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z6_on": {
+              "type": "boolean",
+              "title": "+ Zone 6 hinzufügen",
+              "default": false,
+              "description": "Abwählen entfernt die Zone",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -1006,11 +1182,27 @@
               "default": "xy",
               "x-solidcraft-section": "Zone 6",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -1040,11 +1232,27 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "zone_count",
-                    "in": [
-                      6,
-                      7,
-                      8
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z3_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z4_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z5_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z6_on",
+                        "eq": true
+                      }
                     ]
                   },
                   {
@@ -1066,11 +1274,27 @@
               "default": 50,
               "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -1079,11 +1303,27 @@
               "title": "Zone liegt auf",
               "default": "plus",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -1102,11 +1342,27 @@
               "title": "Muster",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -1164,11 +1420,27 @@
               "minimum": 2,
               "maximum": 90,
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -1179,11 +1451,57 @@
               "minimum": 0,
               "description": "0 = aus dem Füllgrad",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  6,
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z7_on": {
+              "type": "boolean",
+              "title": "+ Zone 7 hinzufügen",
+              "default": false,
+              "description": "Abwählen entfernt die Zone",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -1193,10 +1511,31 @@
               "default": "xy",
               "x-solidcraft-section": "Zone 7",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -1226,10 +1565,31 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "zone_count",
-                    "in": [
-                      7,
-                      8
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z3_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z4_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z5_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z6_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z7_on",
+                        "eq": true
+                      }
                     ]
                   },
                   {
@@ -1251,10 +1611,31 @@
               "default": 60,
               "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -1263,10 +1644,31 @@
               "title": "Zone liegt auf",
               "default": "plus",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -1285,10 +1687,31 @@
               "title": "Muster",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -1346,10 +1769,31 @@
               "minimum": 2,
               "maximum": 90,
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -1360,10 +1804,65 @@
               "minimum": 0,
               "description": "0 = aus dem Füllgrad",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  7,
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z8_on": {
+              "type": "boolean",
+              "title": "+ Zone 8 hinzufügen",
+              "default": false,
+              "description": "Abwählen entfernt die Zone",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -1373,9 +1872,35 @@
               "default": "xy",
               "x-solidcraft-section": "Zone 8",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z8_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -1405,9 +1930,35 @@
               "x-solidcraft-visible-when": {
                 "all": [
                   {
-                    "field": "zone_count",
-                    "in": [
-                      8
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z3_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z4_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z5_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z6_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z7_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z8_on",
+                        "eq": true
+                      }
                     ]
                   },
                   {
@@ -1429,9 +1980,35 @@
               "default": 70,
               "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z8_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -1440,9 +2017,35 @@
               "title": "Zone liegt auf",
               "default": "plus",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z8_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -1461,9 +2064,35 @@
               "title": "Muster",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z8_on",
+                    "eq": true
+                  }
                 ]
               },
               "oneOf": [
@@ -1521,9 +2150,35 @@
               "minimum": 2,
               "maximum": 90,
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z8_on",
+                    "eq": true
+                  }
                 ]
               }
             },
@@ -1534,9 +2189,35 @@
               "minimum": 0,
               "description": "0 = aus dem Füllgrad",
               "x-solidcraft-visible-when": {
-                "field": "zone_count",
-                "in": [
-                  8
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z8_on",
+                    "eq": true
+                  }
                 ]
               }
             },

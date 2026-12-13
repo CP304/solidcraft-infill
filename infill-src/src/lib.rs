@@ -368,9 +368,15 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-/// The zones 2..zone_count: each the plus or minus side of a base plane or a flat face, moved by an offset.
+/// The zones 2..count (switches z2_on.. or zone_count): each the plus or minus side of a base plane or a flat face, moved by an offset.
 fn cuts(p: &Value, base: &Zone, notices: &mut Vec<String>) -> Result<Vec<Cut>, PluginError> {
-    let count = num(p, "zone_count", 1.0).round().clamp(1.0, 8.0) as usize;
+    // the dialog adds zones with the switches z2_on, z3_on, ... (each only shown while the one before is on);
+    // scripts may give zone_count instead
+    let count = if p.get("z2_on").is_some() {
+        1 + (2..=8).take_while(|k| p[format!("z{k}_on")].as_bool().unwrap_or(false)).count()
+    } else {
+        num(p, "zone_count", 1.0).round().clamp(1.0, 8.0) as usize
+    };
     let mut out = vec![];
     for k in 2..=count {
         let key = |s: &str| format!("z{k}_{s}");

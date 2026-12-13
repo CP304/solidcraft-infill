@@ -10,7 +10,7 @@ dense around screw bosses and light in the field. The dialog is in German.
 
 ![Built from the German dialog in SolidCraft: grid 20 % in the field, honeycomb 40 % right of the YZ plane at x = 20](docs/live_zones_section.png)
 
-<img src="docs/live_dialog_zones.png" alt="The dialog: zones 2 and 3, split at a face with an offset" width="300"> <img src="docs/live_dialog.png" alt="Pattern gallery with concentric and 3D honeycomb" width="300">
+<img src="docs/live_dialog_zones.png" alt="The dialog: + Zone 2 adds a zone, + Zone 3 below it the next" width="300"> <img src="docs/live_dialog.png" alt="Pattern gallery with concentric and 3D honeycomb" width="300">
 
 Slice the result with **0 % infill** and the walls as modelled: the slicer then prints exactly
 what is in the model.
@@ -24,7 +24,7 @@ what is in the model.
 | Muster, Füllgrad %, Winkel ° | grid, honeycomb, triangles, stars (tri-hexagon), aligned rectilinear, cubic, lateral lattice, concentric and 3D honeycomb (approximated), each with a picture |
 | oder Wandabstand mm | 0: spacing from the density; otherwise this spacing, and the density is only reported |
 | Linienbreite, Schichthöhe, Wandlinien, Deck-/Bodenschichten | wall = loops × line width, skins = layers × layer height; plain number fields, no upper limit |
-| Anzahl Zonen | 1 to 8. Zone 1 is the main setting; zones 2 to 8 each open their own section |
+| + Zone 2 hinzufügen | adds a zone with its own section; at its end + Zone 3 adds the next, up to zone 8. Unticking removes it. Zone 1 is the main setting |
 | Zone k: Trennen an, Fläche, Versatz mm | XY, XZ or YZ plane at the offset, or a flat face of the part moved by the offset along its normal |
 | Zone k: Zone liegt auf | the plus side (+X/+Y/+Z, whichever the normal is closest to) or the minus side |
 | Zone k: Muster, Füllgrad, Wandabstand | the settings of that zone; a later zone overrides the earlier ones where they overlap |
@@ -72,7 +72,7 @@ solidcraft-cli exec plugin.inspect '{"path":"C:/path/to/infill"}'   # gives "app
 | `angle` | `0` | degrees |
 | `line_width`, `layer_height` | `0.45`, `0.2` | mm |
 | `wall_loops`, `top_layers`, `bottom_layers` | `3`, `4`, `4` | whole numbers; 0 leaves that skin out |
-| `zone_count` | `1` | 1 to 8 |
+| `z2_on` … `z8_on` | `false` | switch zones on in order; or give `zone_count` (1 to 8) instead |
 | `z<k>_cut` | `xy` | `xy`, `xz`, `yz` or `face` (k = 2 to 8) |
 | `z<k>_face` | none | `[{"type":"face","body":"Body1","index":N,"point":[x,y,z]}]`, a flat face (`model.faces` lists indices) |
 | `z<k>_offset` | `10·(k−1)` | mm: the plane's position, or the distance from the face |

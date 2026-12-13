@@ -10,7 +10,6 @@
     ],
     "pattern": "grid",
     "density": 20,
-    "zone_count": 3,
     "z2_cut": "yz",
     "z2_offset": 10,
     "z2_side": "plus",
@@ -20,7 +19,9 @@
     "z3_offset": 6,
     "z3_side": "minus",
     "z3_pattern": "concentric",
-    "z3_spacing": 5
+    "z3_spacing": 5,
+    "z2_on": true,
+    "z3_on": true
   },
   "expect": {
     "model": {
