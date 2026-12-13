@@ -1,7 +1,7 @@
 {
   "id": "infill",
   "name": "Infill",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Modelliert Slicer-Infill als echte Geometrie: Wände, Deck- und Bodenschichten und ein Füllmuster mit wählbarem Füllgrad, in bis zu 8 Zonen.",
   "capabilities": [
     "commands@0.2"
@@ -2229,22 +2229,6 @@
               "default": true,
               "x-solidcraft-section": "Erweitert",
               "description": "Misst je Zone die echte Füllung und passt den Wandabstand an (bis zu 2 Durchläufe)"
-            },
-            "lang": {
-              "type": "string",
-              "title": "Feature-Namen",
-              "default": "de",
-              "description": "Sprache der Feature-Namen im Verlauf",
-              "oneOf": [
-                {
-                  "const": "en",
-                  "title": "English"
-                },
-                {
-                  "const": "de",
-                  "title": "Deutsch"
-                }
-              ]
             }
           }
         },

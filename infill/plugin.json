@@ -1,7 +1,7 @@
 {
   "id": "infill",
   "name": "Infill",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Models slicer infill as real geometry: walls, top and bottom skins and an infill pattern of the density you choose, in up to 8 zones.",
   "capabilities": [
     "commands@0.2"
@@ -72,7 +72,7 @@
             },
             "pattern": {
               "type": "string",
-              "title": "Pattern",
+              "title": "Infill pattern",
               "default": "grid",
               "x-solidcraft-section": "Infill",
               "oneOf": [
@@ -425,7 +425,7 @@
             },
             "z2_pattern": {
               "type": "string",
-              "title": "Pattern",
+              "title": "Infill pattern",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
                 "all": [
@@ -628,7 +628,7 @@
             },
             "z3_pattern": {
               "type": "string",
-              "title": "Pattern",
+              "title": "Infill pattern",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
                 "all": [
@@ -859,7 +859,7 @@
             },
             "z4_pattern": {
               "type": "string",
-              "title": "Pattern",
+              "title": "Infill pattern",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
                 "all": [
@@ -1118,7 +1118,7 @@
             },
             "z5_pattern": {
               "type": "string",
-              "title": "Pattern",
+              "title": "Infill pattern",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
                 "all": [
@@ -1405,7 +1405,7 @@
             },
             "z6_pattern": {
               "type": "string",
-              "title": "Pattern",
+              "title": "Infill pattern",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
                 "all": [
@@ -1720,7 +1720,7 @@
             },
             "z7_pattern": {
               "type": "string",
-              "title": "Pattern",
+              "title": "Infill pattern",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
                 "all": [
@@ -2063,7 +2063,7 @@
             },
             "z8_pattern": {
               "type": "string",
-              "title": "Pattern",
+              "title": "Infill pattern",
               "default": "honeycomb",
               "x-solidcraft-visible-when": {
                 "all": [
@@ -2227,24 +2227,8 @@
               "type": "boolean",
               "title": "Calibrate density on the real part",
               "default": true,
-              "x-solidcraft-section": "Advanced",
+              "x-solidcraft-section": "Calibration",
               "description": "Measures the real fill per zone and adjusts the wall spacing (up to 2 passes)"
-            },
-            "lang": {
-              "type": "string",
-              "title": "Feature names",
-              "default": "en",
-              "description": "Language of the feature names in the timeline",
-              "oneOf": [
-                {
-                  "const": "en",
-                  "title": "English"
-                },
-                {
-                  "const": "de",
-                  "title": "Deutsch"
-                }
-              ]
             }
           }
         },

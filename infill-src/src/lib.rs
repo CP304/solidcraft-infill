@@ -161,10 +161,13 @@ struct Op {
     est: Vec<f64>,   // spacing per zone number in mm, as laid out at build time
     w_est: f64,      // infill wall width in mm
     sketches: Vec<String>, // sketch ids, grouped in the browser at the end
-    lang: String,          // feature names: "en" or "de" (set by the manifest's hidden `lang` field)
+    lang: String,          // feature names: "en" or "de" (LANG, or `lang` in a script)
 }
 
 const STOP: &str = "__stop__";
+
+/// Language of the feature names, fixed when the package is built (INFILL_LANG=de for the German one).
+const LANG: &str = match option_env!("INFILL_LANG") { Some(l) => l, None => "en" };
 
 impl Op {
     fn p(&self, n: &str) -> String {
@@ -583,7 +586,7 @@ fn infill(p: &Value) -> Result<Value, PluginError> {
     let n = (1..1000).find(|n| !taken.iter().any(|t| t.starts_with(&format!("inf{n}_")))).unwrap_or(999);
     let mut op = Op { pre: format!("inf{n}_"), features: vec![], stop: p["stop_before"].as_str().unwrap_or("").to_string(),
                       est: vec![0.0; 10], w_est: lines * lw, sketches: vec![],
-                      lang: p["lang"].as_str().unwrap_or("en").to_string() };
+                      lang: p["lang"].as_str().unwrap_or(LANG).to_string() };
 
     op.param("line_width", &format!("{lw} mm"), false)?;
     op.param("layer_height", &format!("{lh} mm"), false)?;

@@ -22,15 +22,14 @@ what is in the model.
 |---|---|
 | Body | the body to fill (takes the current selection) |
 | Only these features | fill only the geometry these features made, e.g. `Boss`; the rest stays solid |
-| Pattern, Density %, Angle ° | grid, honeycomb, triangles, stars (tri-hexagon), aligned rectilinear, cubic, lateral lattice, concentric and a true 3D honeycomb (truncated octahedra), each with a picture |
+| Infill pattern, Density %, Angle ° | grid, honeycomb, triangles, stars (tri-hexagon), aligned rectilinear, cubic, lateral lattice, concentric and a true 3D honeycomb (truncated octahedra), each with a picture |
 | or wall spacing mm | 0: spacing from the density; otherwise this spacing, and the density is only reported |
 | Line width, Layer height, Wall loops, Top/Bottom layers | wall = loops × line width, skins = layers × layer height; plain number fields, no upper limit |
 | + Add zone 2 | adds a zone with its own section; below it + Add zone 3 appears for the next, up to zone 8. Unticking removes it. Zone 1 is the main setting |
 | Zone k: Split at, Face, Offset mm | XY, XZ or YZ plane at the offset, or a flat face of the part moved by the offset along its normal |
 | Zone k: Zone lies on | the plus side (+X/+Y/+Z, whichever the normal is closest to) or the minus side |
-| Zone k: Pattern, Density, wall spacing | the settings of that zone; a later zone overrides the earlier ones where they overlap |
+| Zone k: Infill pattern, Density, wall spacing | the settings of that zone; a later zone overrides the earlier ones where they overlap |
 | Calibrate density on the real part | corrects the spacing until the measured fill meets the density (default on) |
-| Feature names | English or Deutsch for the names in the timeline |
 
 Everything is ordinary SolidCraft features in one timeline folder, `Infill: <body>`, with readable
 names (`Infill 1 Walls`, `Infill 1 Fill 2`, …); its sketches sit in one browser group, `Infill 1`. The settings
@@ -63,11 +62,9 @@ To switch to German:
 Switching back works the same way with `infill.zip`. Designs made in either language rebuild in
 the other: the parameters (`inf1_…`) and the geometry are the same, only the names differ.
 
-The **Feature names** setting (Advanced) picks English or German names in either package.
-
 A further language is one file: copy `lang/de/plugin.json` to `lang/<code>/plugin.json`, translate
-the `title` and `description` texts (keep every key and `const` value) and set the `lang`
-field's default (`en` or `de`, the feature names). Build it like `infill-de.zip` in
+the `title` and `description` texts (keep every key and `const` value); the feature names are
+compiled in (`INFILL_LANG` in `build.ps1`, English or German). Build it like `infill-de.zip` in
 `build.ps1`. Pull requests welcome.
 
 ## Scripts and agents

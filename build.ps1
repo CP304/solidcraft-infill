@@ -29,7 +29,15 @@ Pop-Location
 $de = Join-Path ([IO.Path]::GetTempPath()) 'infill-de/infill'
 Remove-Item $de -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory $de | Out-Null
-Copy-Item infill/infill.wasm, infill/icons, infill/pictures -Destination $de -Recurse
+Push-Location infill-src
+$env:INFILL_LANG = 'de'   # German feature names, compiled in
+cargo build --release --target wasm32-unknown-unknown --target-dir target/de
+if ($LASTEXITCODE) { throw 'cargo build (de) failed' }
+Remove-Item Env:INFILL_LANG
+Pop-Location
+Copy-Item infill/icons, infill/pictures -Destination $de -Recurse
+wasm-tools component new infill-src/target/de/wasm32-unknown-unknown/release/infill_src.wasm -o (Join-Path $de 'infill.wasm')
+if ($LASTEXITCODE) { throw 'wasm-tools (de) failed' }
 Copy-Item lang/de/plugin.json $de
 & $cli plugin check $de
 if ($LASTEXITCODE) { throw 'plugin check (de) failed' }
