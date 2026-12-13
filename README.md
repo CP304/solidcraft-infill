@@ -29,7 +29,7 @@ what is in the model.
 | Zone k: Split at, Face, Offset mm | XY, XZ or YZ plane at the offset, or a flat face of the part moved by the offset along its normal |
 | Zone k: Zone lies on | the plus side (+X/+Y/+Z, whichever the normal is closest to) or the minus side |
 | Zone k: Infill pattern, Density, wall spacing | the settings of that zone; a later zone overrides the earlier ones where they overlap |
-| Calibrate density on the real part | corrects the spacing until the measured fill meets the density (default on) |
+| Match density on the real part | corrects the spacing until the measured fill meets the density (default on) |
 
 Everything is ordinary SolidCraft features in one timeline folder, `Infill: <body>`, with readable
 names (`Infill 1 Walls`, `Infill 1 Fill 2`, …); its sketches sit in one browser group, `Infill 1`. The settings
@@ -49,7 +49,8 @@ honeycomb, the matching formulas for the line patterns). Measured fill after mat
 ## Languages
 
 SolidCraft plugins carry one dialog language in their manifest, so each language is its own
-package of the same plugin. English is `infill.zip`; German is `infill-de.zip` (dialog, pattern
+package of the same plugin. Pick the package that matches SolidCraft's own language: the app
+writes some parts of every dialog itself (the selection hint, Preview, Cancel, Run). English is `infill.zip`; German is `infill-de.zip` (dialog, pattern
 names and the feature names in the timeline in German, `Infill 1 Wände`, …).
 
 To switch to German:
