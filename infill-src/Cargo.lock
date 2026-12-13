@@ -61,7 +61,7 @@ dependencies = [
 
 [[package]]
 name = "infill-src"
-version = "0.1.0"
+version = "0.3.0"
 dependencies = [
  "serde_json",
  "wit-bindgen",

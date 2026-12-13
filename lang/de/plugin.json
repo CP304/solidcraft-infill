@@ -1,0 +1,2266 @@
+{
+  "id": "infill",
+  "name": "Infill",
+  "version": "0.3.0",
+  "description": "Modelliert Slicer-Infill als echte Geometrie: Wände, Deck- und Bodenschichten und ein Füllmuster mit wählbarem Füllgrad, in bis zu 8 Zonen.",
+  "capabilities": [
+    "commands@0.2"
+  ],
+  "runtime": {
+    "module": "infill.wasm",
+    "commands": [
+      "inspect.measure",
+      "model.faces",
+      "parameters.list",
+      "parameters.add",
+      "parameters.change",
+      "solid.move",
+      "solid.shell",
+      "solid.scale",
+      "solid.combine",
+      "solid.split_body",
+      "body.rename",
+      "sketch.create",
+      "sketch.circle.center",
+      "sketch.rectangle.center",
+      "sketch.line",
+      "sketch.pattern.rectangular",
+      "sketch.finish",
+      "solid.extrude",
+      "solid.cell_grid",
+      "solid.box",
+      "timeline.copy",
+      "timeline.paste",
+      "timeline.inspect",
+      "timeline.edit",
+      "timeline.group",
+      "browser.group",
+      "solid.pattern.rectangular"
+    ],
+    "entries": [
+      {
+        "name": "infill",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-icon": "icons/infill.svg",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-sections": "collapsible",
+          "x-solidcraft-submit-label": "Infill erzeugen",
+          "required": [
+            "body"
+          ],
+          "properties": {
+            "body": {
+              "type": "array",
+              "title": "Körper",
+              "description": "Der Körper, der gefüllt wird",
+              "minItems": 1,
+              "maxItems": 1,
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "body"
+                ]
+              }
+            },
+            "features": {
+              "type": "string",
+              "title": "Nur diese Features",
+              "default": "",
+              "description": "Featurenamen, durch Komma getrennt: nur deren Geometrie füllen. Leer: der ganze Körper."
+            },
+            "pattern": {
+              "type": "string",
+              "title": "Muster",
+              "default": "grid",
+              "x-solidcraft-section": "Füllung",
+              "oneOf": [
+                {
+                  "const": "grid",
+                  "title": "Gitter",
+                  "x-solidcraft-image": "pictures/grid.png"
+                },
+                {
+                  "const": "honeycomb",
+                  "title": "Waben",
+                  "x-solidcraft-image": "pictures/honeycomb.png"
+                },
+                {
+                  "const": "triangles",
+                  "title": "Dreiecke",
+                  "x-solidcraft-image": "pictures/triangles.png"
+                },
+                {
+                  "const": "stars",
+                  "title": "Sterne (Tri-Hexagon)",
+                  "x-solidcraft-image": "pictures/stars.png"
+                },
+                {
+                  "const": "aligned",
+                  "title": "Geradlinig ausgerichtet",
+                  "x-solidcraft-image": "pictures/aligned.png"
+                },
+                {
+                  "const": "cubic",
+                  "title": "Kubisch",
+                  "x-solidcraft-image": "pictures/cubic.png"
+                },
+                {
+                  "const": "lateral",
+                  "title": "Schräggitter",
+                  "x-solidcraft-image": "pictures/lateral.png"
+                },
+                {
+                  "const": "concentric",
+                  "title": "Konzentrisch",
+                  "x-solidcraft-image": "pictures/concentric.png"
+                },
+                {
+                  "const": "honeycomb3d",
+                  "title": "3D-Waben",
+                  "x-solidcraft-image": "pictures/honeycomb3d.png"
+                }
+              ]
+            },
+            "density": {
+              "type": "number",
+              "title": "Füllgrad %",
+              "default": 20,
+              "minimum": 2,
+              "maximum": 90
+            },
+            "spacing": {
+              "type": "number",
+              "title": "oder Wandabstand mm",
+              "default": 0,
+              "minimum": 0,
+              "description": "0 = aus dem Füllgrad; sonst gilt dieser Abstand und der Füllgrad wird nur gemeldet"
+            },
+            "angle": {
+              "type": "number",
+              "title": "Winkel °",
+              "default": 0
+            },
+            "line_width": {
+              "type": "number",
+              "title": "Linienbreite mm",
+              "default": 0.45,
+              "minimum": 0.1,
+              "maximum": 2,
+              "x-solidcraft-section": "Wände"
+            },
+            "layer_height": {
+              "type": "number",
+              "title": "Schichthöhe mm",
+              "default": 0.2,
+              "minimum": 0.04,
+              "maximum": 1
+            },
+            "wall_loops": {
+              "type": "integer",
+              "title": "Wandlinien",
+              "default": 3,
+              "minimum": 0
+            },
+            "top_layers": {
+              "type": "integer",
+              "title": "Deckschichten oben",
+              "default": 4,
+              "minimum": 0
+            },
+            "bottom_layers": {
+              "type": "integer",
+              "title": "Bodenschichten unten",
+              "default": 4,
+              "minimum": 0
+            },
+            "z2_on": {
+              "type": "boolean",
+              "title": "+ Zone 2 hinzufügen",
+              "default": false,
+              "x-solidcraft-section": "Zonen",
+              "description": "Zone 1 ist die Grundfüllung oben; jede weitere Zone ist eine Seite einer Ebene oder Fläche und überschreibt die Zonen davor. Abwählen entfernt die Zone."
+            },
+            "z3_on": {
+              "type": "boolean",
+              "title": "+ Zone 3 hinzufügen",
+              "default": false,
+              "description": "Abwählen entfernt die Zone",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z4_on": {
+              "type": "boolean",
+              "title": "+ Zone 4 hinzufügen",
+              "default": false,
+              "description": "Abwählen entfernt die Zone",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z5_on": {
+              "type": "boolean",
+              "title": "+ Zone 5 hinzufügen",
+              "default": false,
+              "description": "Abwählen entfernt die Zone",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z6_on": {
+              "type": "boolean",
+              "title": "+ Zone 6 hinzufügen",
+              "default": false,
+              "description": "Abwählen entfernt die Zone",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z7_on": {
+              "type": "boolean",
+              "title": "+ Zone 7 hinzufügen",
+              "default": false,
+              "description": "Abwählen entfernt die Zone",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z8_on": {
+              "type": "boolean",
+              "title": "+ Zone 8 hinzufügen",
+              "default": false,
+              "description": "Abwählen entfernt die Zone",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z2_cut": {
+              "type": "string",
+              "title": "Trennen an",
+              "default": "xy",
+              "x-solidcraft-section": "Zone 2",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "xy",
+                  "title": "XY-Ebene (Höhe Z)"
+                },
+                {
+                  "const": "xz",
+                  "title": "XZ-Ebene (Lage Y)"
+                },
+                {
+                  "const": "yz",
+                  "title": "YZ-Ebene (Lage X)"
+                },
+                {
+                  "const": "face",
+                  "title": "Ebene Fläche am Teil"
+                }
+              ]
+            },
+            "z2_face": {
+              "type": "array",
+              "title": "Fläche",
+              "maxItems": 1,
+              "description": "Eine ebene Fläche; ihre Ebene trennt die Zone ab",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      }
+                    ]
+                  },
+                  {
+                    "field": "z2_cut",
+                    "eq": "face"
+                  }
+                ]
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "z2_offset": {
+              "type": "number",
+              "title": "Versatz mm",
+              "default": 10,
+              "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z2_side": {
+              "type": "string",
+              "title": "Zone liegt auf",
+              "default": "plus",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "plus",
+                  "title": "Plusseite (+X / +Y / +Z)"
+                },
+                {
+                  "const": "minus",
+                  "title": "Minusseite (−X / −Y / −Z)"
+                }
+              ]
+            },
+            "z2_pattern": {
+              "type": "string",
+              "title": "Muster",
+              "default": "honeycomb",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "grid",
+                  "title": "Gitter",
+                  "x-solidcraft-image": "pictures/grid.png"
+                },
+                {
+                  "const": "honeycomb",
+                  "title": "Waben",
+                  "x-solidcraft-image": "pictures/honeycomb.png"
+                },
+                {
+                  "const": "triangles",
+                  "title": "Dreiecke",
+                  "x-solidcraft-image": "pictures/triangles.png"
+                },
+                {
+                  "const": "stars",
+                  "title": "Sterne (Tri-Hexagon)",
+                  "x-solidcraft-image": "pictures/stars.png"
+                },
+                {
+                  "const": "aligned",
+                  "title": "Geradlinig ausgerichtet",
+                  "x-solidcraft-image": "pictures/aligned.png"
+                },
+                {
+                  "const": "cubic",
+                  "title": "Kubisch",
+                  "x-solidcraft-image": "pictures/cubic.png"
+                },
+                {
+                  "const": "lateral",
+                  "title": "Schräggitter",
+                  "x-solidcraft-image": "pictures/lateral.png"
+                },
+                {
+                  "const": "concentric",
+                  "title": "Konzentrisch",
+                  "x-solidcraft-image": "pictures/concentric.png"
+                },
+                {
+                  "const": "honeycomb3d",
+                  "title": "3D-Waben",
+                  "x-solidcraft-image": "pictures/honeycomb3d.png"
+                }
+              ]
+            },
+            "z2_density": {
+              "type": "number",
+              "title": "Füllgrad %",
+              "default": 40,
+              "minimum": 2,
+              "maximum": 90,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z2_spacing": {
+              "type": "number",
+              "title": "oder Wandabstand mm",
+              "default": 0,
+              "minimum": 0,
+              "description": "0 = aus dem Füllgrad",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z3_cut": {
+              "type": "string",
+              "title": "Trennen an",
+              "default": "xy",
+              "x-solidcraft-section": "Zone 3",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "xy",
+                  "title": "XY-Ebene (Höhe Z)"
+                },
+                {
+                  "const": "xz",
+                  "title": "XZ-Ebene (Lage Y)"
+                },
+                {
+                  "const": "yz",
+                  "title": "YZ-Ebene (Lage X)"
+                },
+                {
+                  "const": "face",
+                  "title": "Ebene Fläche am Teil"
+                }
+              ]
+            },
+            "z3_face": {
+              "type": "array",
+              "title": "Fläche",
+              "maxItems": 1,
+              "description": "Eine ebene Fläche; ihre Ebene trennt die Zone ab",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z3_on",
+                        "eq": true
+                      }
+                    ]
+                  },
+                  {
+                    "field": "z3_cut",
+                    "eq": "face"
+                  }
+                ]
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "z3_offset": {
+              "type": "number",
+              "title": "Versatz mm",
+              "default": 20,
+              "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z3_side": {
+              "type": "string",
+              "title": "Zone liegt auf",
+              "default": "plus",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "plus",
+                  "title": "Plusseite (+X / +Y / +Z)"
+                },
+                {
+                  "const": "minus",
+                  "title": "Minusseite (−X / −Y / −Z)"
+                }
+              ]
+            },
+            "z3_pattern": {
+              "type": "string",
+              "title": "Muster",
+              "default": "honeycomb",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "grid",
+                  "title": "Gitter",
+                  "x-solidcraft-image": "pictures/grid.png"
+                },
+                {
+                  "const": "honeycomb",
+                  "title": "Waben",
+                  "x-solidcraft-image": "pictures/honeycomb.png"
+                },
+                {
+                  "const": "triangles",
+                  "title": "Dreiecke",
+                  "x-solidcraft-image": "pictures/triangles.png"
+                },
+                {
+                  "const": "stars",
+                  "title": "Sterne (Tri-Hexagon)",
+                  "x-solidcraft-image": "pictures/stars.png"
+                },
+                {
+                  "const": "aligned",
+                  "title": "Geradlinig ausgerichtet",
+                  "x-solidcraft-image": "pictures/aligned.png"
+                },
+                {
+                  "const": "cubic",
+                  "title": "Kubisch",
+                  "x-solidcraft-image": "pictures/cubic.png"
+                },
+                {
+                  "const": "lateral",
+                  "title": "Schräggitter",
+                  "x-solidcraft-image": "pictures/lateral.png"
+                },
+                {
+                  "const": "concentric",
+                  "title": "Konzentrisch",
+                  "x-solidcraft-image": "pictures/concentric.png"
+                },
+                {
+                  "const": "honeycomb3d",
+                  "title": "3D-Waben",
+                  "x-solidcraft-image": "pictures/honeycomb3d.png"
+                }
+              ]
+            },
+            "z3_density": {
+              "type": "number",
+              "title": "Füllgrad %",
+              "default": 40,
+              "minimum": 2,
+              "maximum": 90,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z3_spacing": {
+              "type": "number",
+              "title": "oder Wandabstand mm",
+              "default": 0,
+              "minimum": 0,
+              "description": "0 = aus dem Füllgrad",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z4_cut": {
+              "type": "string",
+              "title": "Trennen an",
+              "default": "xy",
+              "x-solidcraft-section": "Zone 4",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "xy",
+                  "title": "XY-Ebene (Höhe Z)"
+                },
+                {
+                  "const": "xz",
+                  "title": "XZ-Ebene (Lage Y)"
+                },
+                {
+                  "const": "yz",
+                  "title": "YZ-Ebene (Lage X)"
+                },
+                {
+                  "const": "face",
+                  "title": "Ebene Fläche am Teil"
+                }
+              ]
+            },
+            "z4_face": {
+              "type": "array",
+              "title": "Fläche",
+              "maxItems": 1,
+              "description": "Eine ebene Fläche; ihre Ebene trennt die Zone ab",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z3_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z4_on",
+                        "eq": true
+                      }
+                    ]
+                  },
+                  {
+                    "field": "z4_cut",
+                    "eq": "face"
+                  }
+                ]
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "z4_offset": {
+              "type": "number",
+              "title": "Versatz mm",
+              "default": 30,
+              "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z4_side": {
+              "type": "string",
+              "title": "Zone liegt auf",
+              "default": "plus",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "plus",
+                  "title": "Plusseite (+X / +Y / +Z)"
+                },
+                {
+                  "const": "minus",
+                  "title": "Minusseite (−X / −Y / −Z)"
+                }
+              ]
+            },
+            "z4_pattern": {
+              "type": "string",
+              "title": "Muster",
+              "default": "honeycomb",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "grid",
+                  "title": "Gitter",
+                  "x-solidcraft-image": "pictures/grid.png"
+                },
+                {
+                  "const": "honeycomb",
+                  "title": "Waben",
+                  "x-solidcraft-image": "pictures/honeycomb.png"
+                },
+                {
+                  "const": "triangles",
+                  "title": "Dreiecke",
+                  "x-solidcraft-image": "pictures/triangles.png"
+                },
+                {
+                  "const": "stars",
+                  "title": "Sterne (Tri-Hexagon)",
+                  "x-solidcraft-image": "pictures/stars.png"
+                },
+                {
+                  "const": "aligned",
+                  "title": "Geradlinig ausgerichtet",
+                  "x-solidcraft-image": "pictures/aligned.png"
+                },
+                {
+                  "const": "cubic",
+                  "title": "Kubisch",
+                  "x-solidcraft-image": "pictures/cubic.png"
+                },
+                {
+                  "const": "lateral",
+                  "title": "Schräggitter",
+                  "x-solidcraft-image": "pictures/lateral.png"
+                },
+                {
+                  "const": "concentric",
+                  "title": "Konzentrisch",
+                  "x-solidcraft-image": "pictures/concentric.png"
+                },
+                {
+                  "const": "honeycomb3d",
+                  "title": "3D-Waben",
+                  "x-solidcraft-image": "pictures/honeycomb3d.png"
+                }
+              ]
+            },
+            "z4_density": {
+              "type": "number",
+              "title": "Füllgrad %",
+              "default": 40,
+              "minimum": 2,
+              "maximum": 90,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z4_spacing": {
+              "type": "number",
+              "title": "oder Wandabstand mm",
+              "default": 0,
+              "minimum": 0,
+              "description": "0 = aus dem Füllgrad",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z5_cut": {
+              "type": "string",
+              "title": "Trennen an",
+              "default": "xy",
+              "x-solidcraft-section": "Zone 5",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "xy",
+                  "title": "XY-Ebene (Höhe Z)"
+                },
+                {
+                  "const": "xz",
+                  "title": "XZ-Ebene (Lage Y)"
+                },
+                {
+                  "const": "yz",
+                  "title": "YZ-Ebene (Lage X)"
+                },
+                {
+                  "const": "face",
+                  "title": "Ebene Fläche am Teil"
+                }
+              ]
+            },
+            "z5_face": {
+              "type": "array",
+              "title": "Fläche",
+              "maxItems": 1,
+              "description": "Eine ebene Fläche; ihre Ebene trennt die Zone ab",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z3_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z4_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z5_on",
+                        "eq": true
+                      }
+                    ]
+                  },
+                  {
+                    "field": "z5_cut",
+                    "eq": "face"
+                  }
+                ]
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "z5_offset": {
+              "type": "number",
+              "title": "Versatz mm",
+              "default": 40,
+              "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z5_side": {
+              "type": "string",
+              "title": "Zone liegt auf",
+              "default": "plus",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "plus",
+                  "title": "Plusseite (+X / +Y / +Z)"
+                },
+                {
+                  "const": "minus",
+                  "title": "Minusseite (−X / −Y / −Z)"
+                }
+              ]
+            },
+            "z5_pattern": {
+              "type": "string",
+              "title": "Muster",
+              "default": "honeycomb",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "grid",
+                  "title": "Gitter",
+                  "x-solidcraft-image": "pictures/grid.png"
+                },
+                {
+                  "const": "honeycomb",
+                  "title": "Waben",
+                  "x-solidcraft-image": "pictures/honeycomb.png"
+                },
+                {
+                  "const": "triangles",
+                  "title": "Dreiecke",
+                  "x-solidcraft-image": "pictures/triangles.png"
+                },
+                {
+                  "const": "stars",
+                  "title": "Sterne (Tri-Hexagon)",
+                  "x-solidcraft-image": "pictures/stars.png"
+                },
+                {
+                  "const": "aligned",
+                  "title": "Geradlinig ausgerichtet",
+                  "x-solidcraft-image": "pictures/aligned.png"
+                },
+                {
+                  "const": "cubic",
+                  "title": "Kubisch",
+                  "x-solidcraft-image": "pictures/cubic.png"
+                },
+                {
+                  "const": "lateral",
+                  "title": "Schräggitter",
+                  "x-solidcraft-image": "pictures/lateral.png"
+                },
+                {
+                  "const": "concentric",
+                  "title": "Konzentrisch",
+                  "x-solidcraft-image": "pictures/concentric.png"
+                },
+                {
+                  "const": "honeycomb3d",
+                  "title": "3D-Waben",
+                  "x-solidcraft-image": "pictures/honeycomb3d.png"
+                }
+              ]
+            },
+            "z5_density": {
+              "type": "number",
+              "title": "Füllgrad %",
+              "default": 40,
+              "minimum": 2,
+              "maximum": 90,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z5_spacing": {
+              "type": "number",
+              "title": "oder Wandabstand mm",
+              "default": 0,
+              "minimum": 0,
+              "description": "0 = aus dem Füllgrad",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z6_cut": {
+              "type": "string",
+              "title": "Trennen an",
+              "default": "xy",
+              "x-solidcraft-section": "Zone 6",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "xy",
+                  "title": "XY-Ebene (Höhe Z)"
+                },
+                {
+                  "const": "xz",
+                  "title": "XZ-Ebene (Lage Y)"
+                },
+                {
+                  "const": "yz",
+                  "title": "YZ-Ebene (Lage X)"
+                },
+                {
+                  "const": "face",
+                  "title": "Ebene Fläche am Teil"
+                }
+              ]
+            },
+            "z6_face": {
+              "type": "array",
+              "title": "Fläche",
+              "maxItems": 1,
+              "description": "Eine ebene Fläche; ihre Ebene trennt die Zone ab",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z3_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z4_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z5_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z6_on",
+                        "eq": true
+                      }
+                    ]
+                  },
+                  {
+                    "field": "z6_cut",
+                    "eq": "face"
+                  }
+                ]
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "z6_offset": {
+              "type": "number",
+              "title": "Versatz mm",
+              "default": 50,
+              "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z6_side": {
+              "type": "string",
+              "title": "Zone liegt auf",
+              "default": "plus",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "plus",
+                  "title": "Plusseite (+X / +Y / +Z)"
+                },
+                {
+                  "const": "minus",
+                  "title": "Minusseite (−X / −Y / −Z)"
+                }
+              ]
+            },
+            "z6_pattern": {
+              "type": "string",
+              "title": "Muster",
+              "default": "honeycomb",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "grid",
+                  "title": "Gitter",
+                  "x-solidcraft-image": "pictures/grid.png"
+                },
+                {
+                  "const": "honeycomb",
+                  "title": "Waben",
+                  "x-solidcraft-image": "pictures/honeycomb.png"
+                },
+                {
+                  "const": "triangles",
+                  "title": "Dreiecke",
+                  "x-solidcraft-image": "pictures/triangles.png"
+                },
+                {
+                  "const": "stars",
+                  "title": "Sterne (Tri-Hexagon)",
+                  "x-solidcraft-image": "pictures/stars.png"
+                },
+                {
+                  "const": "aligned",
+                  "title": "Geradlinig ausgerichtet",
+                  "x-solidcraft-image": "pictures/aligned.png"
+                },
+                {
+                  "const": "cubic",
+                  "title": "Kubisch",
+                  "x-solidcraft-image": "pictures/cubic.png"
+                },
+                {
+                  "const": "lateral",
+                  "title": "Schräggitter",
+                  "x-solidcraft-image": "pictures/lateral.png"
+                },
+                {
+                  "const": "concentric",
+                  "title": "Konzentrisch",
+                  "x-solidcraft-image": "pictures/concentric.png"
+                },
+                {
+                  "const": "honeycomb3d",
+                  "title": "3D-Waben",
+                  "x-solidcraft-image": "pictures/honeycomb3d.png"
+                }
+              ]
+            },
+            "z6_density": {
+              "type": "number",
+              "title": "Füllgrad %",
+              "default": 40,
+              "minimum": 2,
+              "maximum": 90,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z6_spacing": {
+              "type": "number",
+              "title": "oder Wandabstand mm",
+              "default": 0,
+              "minimum": 0,
+              "description": "0 = aus dem Füllgrad",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z7_cut": {
+              "type": "string",
+              "title": "Trennen an",
+              "default": "xy",
+              "x-solidcraft-section": "Zone 7",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "xy",
+                  "title": "XY-Ebene (Höhe Z)"
+                },
+                {
+                  "const": "xz",
+                  "title": "XZ-Ebene (Lage Y)"
+                },
+                {
+                  "const": "yz",
+                  "title": "YZ-Ebene (Lage X)"
+                },
+                {
+                  "const": "face",
+                  "title": "Ebene Fläche am Teil"
+                }
+              ]
+            },
+            "z7_face": {
+              "type": "array",
+              "title": "Fläche",
+              "maxItems": 1,
+              "description": "Eine ebene Fläche; ihre Ebene trennt die Zone ab",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z3_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z4_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z5_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z6_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z7_on",
+                        "eq": true
+                      }
+                    ]
+                  },
+                  {
+                    "field": "z7_cut",
+                    "eq": "face"
+                  }
+                ]
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "z7_offset": {
+              "type": "number",
+              "title": "Versatz mm",
+              "default": 60,
+              "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z7_side": {
+              "type": "string",
+              "title": "Zone liegt auf",
+              "default": "plus",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "plus",
+                  "title": "Plusseite (+X / +Y / +Z)"
+                },
+                {
+                  "const": "minus",
+                  "title": "Minusseite (−X / −Y / −Z)"
+                }
+              ]
+            },
+            "z7_pattern": {
+              "type": "string",
+              "title": "Muster",
+              "default": "honeycomb",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "grid",
+                  "title": "Gitter",
+                  "x-solidcraft-image": "pictures/grid.png"
+                },
+                {
+                  "const": "honeycomb",
+                  "title": "Waben",
+                  "x-solidcraft-image": "pictures/honeycomb.png"
+                },
+                {
+                  "const": "triangles",
+                  "title": "Dreiecke",
+                  "x-solidcraft-image": "pictures/triangles.png"
+                },
+                {
+                  "const": "stars",
+                  "title": "Sterne (Tri-Hexagon)",
+                  "x-solidcraft-image": "pictures/stars.png"
+                },
+                {
+                  "const": "aligned",
+                  "title": "Geradlinig ausgerichtet",
+                  "x-solidcraft-image": "pictures/aligned.png"
+                },
+                {
+                  "const": "cubic",
+                  "title": "Kubisch",
+                  "x-solidcraft-image": "pictures/cubic.png"
+                },
+                {
+                  "const": "lateral",
+                  "title": "Schräggitter",
+                  "x-solidcraft-image": "pictures/lateral.png"
+                },
+                {
+                  "const": "concentric",
+                  "title": "Konzentrisch",
+                  "x-solidcraft-image": "pictures/concentric.png"
+                },
+                {
+                  "const": "honeycomb3d",
+                  "title": "3D-Waben",
+                  "x-solidcraft-image": "pictures/honeycomb3d.png"
+                }
+              ]
+            },
+            "z7_density": {
+              "type": "number",
+              "title": "Füllgrad %",
+              "default": 40,
+              "minimum": 2,
+              "maximum": 90,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z7_spacing": {
+              "type": "number",
+              "title": "oder Wandabstand mm",
+              "default": 0,
+              "minimum": 0,
+              "description": "0 = aus dem Füllgrad",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z8_cut": {
+              "type": "string",
+              "title": "Trennen an",
+              "default": "xy",
+              "x-solidcraft-section": "Zone 8",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z8_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "xy",
+                  "title": "XY-Ebene (Höhe Z)"
+                },
+                {
+                  "const": "xz",
+                  "title": "XZ-Ebene (Lage Y)"
+                },
+                {
+                  "const": "yz",
+                  "title": "YZ-Ebene (Lage X)"
+                },
+                {
+                  "const": "face",
+                  "title": "Ebene Fläche am Teil"
+                }
+              ]
+            },
+            "z8_face": {
+              "type": "array",
+              "title": "Fläche",
+              "maxItems": 1,
+              "description": "Eine ebene Fläche; ihre Ebene trennt die Zone ab",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "all": [
+                      {
+                        "field": "z2_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z3_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z4_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z5_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z6_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z7_on",
+                        "eq": true
+                      },
+                      {
+                        "field": "z8_on",
+                        "eq": true
+                      }
+                    ]
+                  },
+                  {
+                    "field": "z8_cut",
+                    "eq": "face"
+                  }
+                ]
+              },
+              "x-solidcraft-selection": {
+                "version": 1,
+                "accept": [
+                  "face"
+                ]
+              }
+            },
+            "z8_offset": {
+              "type": "number",
+              "title": "Versatz mm",
+              "default": 70,
+              "description": "Bei XY/XZ/YZ die Lage der Ebene, bei einer Fläche der Abstand zu ihr",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z8_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z8_side": {
+              "type": "string",
+              "title": "Zone liegt auf",
+              "default": "plus",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z8_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "plus",
+                  "title": "Plusseite (+X / +Y / +Z)"
+                },
+                {
+                  "const": "minus",
+                  "title": "Minusseite (−X / −Y / −Z)"
+                }
+              ]
+            },
+            "z8_pattern": {
+              "type": "string",
+              "title": "Muster",
+              "default": "honeycomb",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z8_on",
+                    "eq": true
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "const": "grid",
+                  "title": "Gitter",
+                  "x-solidcraft-image": "pictures/grid.png"
+                },
+                {
+                  "const": "honeycomb",
+                  "title": "Waben",
+                  "x-solidcraft-image": "pictures/honeycomb.png"
+                },
+                {
+                  "const": "triangles",
+                  "title": "Dreiecke",
+                  "x-solidcraft-image": "pictures/triangles.png"
+                },
+                {
+                  "const": "stars",
+                  "title": "Sterne (Tri-Hexagon)",
+                  "x-solidcraft-image": "pictures/stars.png"
+                },
+                {
+                  "const": "aligned",
+                  "title": "Geradlinig ausgerichtet",
+                  "x-solidcraft-image": "pictures/aligned.png"
+                },
+                {
+                  "const": "cubic",
+                  "title": "Kubisch",
+                  "x-solidcraft-image": "pictures/cubic.png"
+                },
+                {
+                  "const": "lateral",
+                  "title": "Schräggitter",
+                  "x-solidcraft-image": "pictures/lateral.png"
+                },
+                {
+                  "const": "concentric",
+                  "title": "Konzentrisch",
+                  "x-solidcraft-image": "pictures/concentric.png"
+                },
+                {
+                  "const": "honeycomb3d",
+                  "title": "3D-Waben",
+                  "x-solidcraft-image": "pictures/honeycomb3d.png"
+                }
+              ]
+            },
+            "z8_density": {
+              "type": "number",
+              "title": "Füllgrad %",
+              "default": 40,
+              "minimum": 2,
+              "maximum": 90,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z8_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "z8_spacing": {
+              "type": "number",
+              "title": "oder Wandabstand mm",
+              "default": 0,
+              "minimum": 0,
+              "description": "0 = aus dem Füllgrad",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "z2_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z3_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z4_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z5_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z6_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z7_on",
+                    "eq": true
+                  },
+                  {
+                    "field": "z8_on",
+                    "eq": true
+                  }
+                ]
+              }
+            },
+            "calibrate": {
+              "type": "boolean",
+              "title": "Füllgrad am echten Teil abgleichen",
+              "default": true,
+              "x-solidcraft-section": "Erweitert",
+              "description": "Misst je Zone die echte Füllung und passt den Wandabstand an (bis zu 2 Durchläufe)"
+            },
+            "lang": {
+              "type": "string",
+              "title": "Feature-Namen",
+              "default": "de",
+              "description": "Sprache der Feature-Namen im Verlauf",
+              "oneOf": [
+                {
+                  "const": "en",
+                  "title": "English"
+                },
+                {
+                  "const": "de",
+                  "title": "Deutsch"
+                }
+              ]
+            }
+          }
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model",
+            "label": "Infill"
+          }
+        ]
+      }
+    ],
+    "limits": {
+      "fuel": 1000000000,
+      "memory_mib": 32,
+      "deadline_ms": 5000
+    }
+  }
+}

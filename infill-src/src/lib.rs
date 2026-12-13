@@ -60,7 +60,8 @@ const PATTERNS: [&str; 9] =
 /// Wall spacing (cell key width for honeycomb) from wall width W and density PHI (area fraction).
 fn spacing(p: &str) -> &'static str {
     match p {
-        "honeycomb" | "honeycomb3d" => "W*sqrt(1-PHI)/(1-sqrt(1-PHI))",
+        "honeycomb" => "W*sqrt(1-PHI)/(1-sqrt(1-PHI))",
+        "honeycomb3d" => "W/(1-(1-PHI)^(1/3))", // cube edge of the lattice; walls W between truncated octahedra
         "grid" | "lateral" => "W/(1-sqrt(1-PHI))",
         "triangles" => "1.5*W/(1-sqrt(1-PHI))",
         "stars" | "cubic" => "6*W/(3-sqrt(9-12*PHI))",
@@ -72,12 +73,36 @@ fn spacing(p: &str) -> &'static str {
 fn spacing_mm(p: &str, w: f64, phi: f64) -> f64 {
     let q = (1.0 - phi).sqrt();
     match p {
-        "honeycomb" | "honeycomb3d" => w * q / (1.0 - q),
+        "honeycomb" => w * q / (1.0 - q),
+        "honeycomb3d" => octa_spacing(w, phi),
         "grid" | "lateral" => w / (1.0 - q),
         "triangles" => 1.5 * w / (1.0 - q),
         "stars" | "cubic" => 6.0 * w / (3.0 - (9.0 - 12.0 * phi).sqrt()),
         _ => w / phi,
     }
+}
+
+/// 3D honeycomb: solid fraction of the lattice with cube edge `a` and walls `w`. The void is the cube of
+/// half side c = (a - w)/2 trimmed by |x|+|y|+|z| <= d, d = 3a/4 - w*sqrt(3)/2: eight corner tetrahedra
+/// (legs e = 3c - d) come off, and where they overlap along an edge (2c > d) that part is added back.
+/// Two voids per cube a³.
+fn octa_density(a: f64, w: f64) -> f64 {
+    let c = (a - w) / 2.0;
+    let d = 0.75 * a - w * 3f64.sqrt() / 2.0;
+    let e = (3.0 * c - d).max(0.0);
+    let g = (2.0 * c - d).max(0.0);
+    let void = 8.0 * c.powi(3) - 4.0 / 3.0 * e.powi(3) + 4.0 * g.powi(3);
+    1.0 - 2.0 * void / a.powi(3)
+}
+
+/// The cube edge that gives the solid fraction `phi` (bisection; the fraction falls as the cells grow).
+fn octa_spacing(w: f64, phi: f64) -> f64 {
+    let (mut lo, mut hi) = (w * 1.2, w * 400.0);
+    for _ in 0..80 {
+        let m = (lo + hi) / 2.0;
+        if octa_density(m, w) > phi { lo = m } else { hi = m }
+    }
+    (lo + hi) / 2.0
 }
 
 /// Wall families: (direction in degrees, offset in spacings, tilt: 0 upright, ±1 cubic, ±2 lateral).
@@ -113,7 +138,8 @@ impl Zone {
     /// Calibrated against the real zone? Not with a spacing set by hand, nor concentric rings (their count
     /// is laid out once, a larger spacing would push the inner rings past the middle).
     fn tunable(&self) -> bool {
-        self.space <= 0.0 && self.pattern != "concentric"
+        // 3D honeycomb: its cells are counted out once, and its density follows exactly from the cell geometry
+        self.space <= 0.0 && self.pattern != "concentric" && self.pattern != "honeycomb3d"
     }
 }
 
@@ -134,6 +160,8 @@ struct Op {
     stop: String,    // debugging: stop before the feature of this name and keep what is built
     est: Vec<f64>,   // spacing per zone number in mm, as laid out at build time
     w_est: f64,      // infill wall width in mm
+    sketches: Vec<String>, // sketch ids, grouped in the browser at the end
+    lang: String,          // feature names: "en" or "de" (set by the manifest's hidden `lang` field)
 }
 
 const STOP: &str = "__stop__";
@@ -143,18 +171,59 @@ impl Op {
         format!("{}{}", self.pre, n)
     }
 
-    fn feat(&mut self, cmd: &str, args: Value) -> Result<Value, PluginError> {
-        let n = args["name"].as_str().unwrap_or("").to_string();
-        if !self.stop.is_empty() && n == self.stop {
-            return Err(invalid(STOP, n));
+    /// The name a feature shows in the browser and the timeline: `inf1_Walls2_0` → `Infill 1 Walls 2.0`.
+    fn de(&self, n: &str) -> String {
+        let Some(rest) = n.strip_prefix(&self.pre) else { return n.to_string() };
+        let tag = self.pre.trim_start_matches("inf").trim_end_matches('_');
+        let i = rest.find(|c: char| c.is_ascii_digit() || c == '_').unwrap_or(rest.len());
+        let (stem, tail) = rest.split_at(i);
+        let word = if self.lang == "de" { match stem {
+            "CoreCopy" => "Kern", "Shell" | "WallCopy" => "Wandkörper", "Walls" => "Wände", "Inner" => "Innenraum",
+            "TopCopy" => "Deckel versetzt", "TopSkin" => "Deckschichten", "BottomCopy" => "Boden versetzt",
+            "BottomSkin" => "Bodenschichten", "Block" => "Block", "Field" => "Feld", "Cells" => "Waben",
+            "Family" => "Wandschar", "RingSkin" => "Ringhaut", "RingOut" => "Ring außen", "RingIn" => "Ring innen",
+            "Ring" => "Ring", "RingJoin" => "Ringe verbinden", "ClipBox" => "Zuschnitt", "ClipLattice" => "Gitter zuschneiden",
+            "RegionJoin" => "Bereich verbinden", "Region" => "Bereich", "Split" => "Zone trennen", "ZoneSkin" => "Zonenhaut",
+            "ZoneCopy" => "Zone", "SkinCopy" => "Zonenhaut Kopie", "Tie" => "Anbinden", "Infill" => "Füllung", "Hollow" => "Aushöhlen",
+            "Fill" => "Füllen", "Cell" => "Zelle", "Facet" => "Facette", "Trim" => "Zelle schneiden", "Bcc" => "Zelle versetzt",
+            "Stack" => "Zellen stapeln", "Spread" => "Zellen verteilen", "Voids" => "Hohlräume",
+            other => other,
+        } } else {match stem {
+            "CoreCopy" => "Core", "Shell" | "WallCopy" => "Wall body", "Walls" => "Walls", "Inner" => "Inside",
+            "TopCopy" => "Top offset", "TopSkin" => "Top skin", "BottomCopy" => "Bottom offset",
+            "BottomSkin" => "Bottom skin", "Block" => "Block", "Field" => "Field", "Cells" => "Cells",
+            "Family" => "Wall family", "RingSkin" => "Ring skin", "RingOut" => "Ring outer", "RingIn" => "Ring inner",
+            "Ring" => "Ring", "RingJoin" => "Join rings", "ClipBox" => "Clip box", "ClipLattice" => "Clip lattice",
+            "RegionJoin" => "Join region", "Region" => "Region", "Split" => "Split zone", "ZoneSkin" => "Zone skin",
+            "ZoneCopy" => "Zone", "SkinCopy" => "Zone skin copy", "Tie" => "Tie", "Infill" => "Fill", "Hollow" => "Hollow",
+            "Fill" => "Join fill", "Cell" => "Cell", "Facet" => "Facet", "Trim" => "Trim cell", "Bcc" => "Cell offset",
+            "Stack" => "Stack cells", "Spread" => "Spread cells", "Voids" => "Voids",
+            other => other,
+        } };
+        let tail = tail.trim_start_matches('_').replace('_', ".");
+        if tail.is_empty() { format!("Infill {tag} {word}") } else { format!("Infill {tag} {word} {tail}") }
+    }
+
+    fn feat(&mut self, cmd: &str, mut args: Value) -> Result<Value, PluginError> {
+        let raw = args["name"].as_str().unwrap_or("").to_string();
+        if !self.stop.is_empty() && raw == self.stop {
+            return Err(invalid(STOP, raw));
         }
+        let n = self.de(&raw);
         if !n.is_empty() {
+            args["name"] = json!(n);
             self.features.push(n.clone());
         }
-        run(cmd, args).map_err(|e| match e {
+        let r = run(cmd, args).map_err(|e| match e {
             PluginError::InvalidInput(f) => PluginError::InvalidInput(f),
             other => invalid("infill", format!("feature `{n}` ({cmd}) failed: {other:?}")),
-        })
+        })?;
+        if cmd == "sketch.create" {
+            if let Some(id) = r["sketch"].as_i64() {
+                self.sketches.push(id.to_string());
+            }
+        }
+        Ok(r)
     }
 
     fn param(&self, name: &str, expr: &str, unitless: bool) -> Result<(), PluginError> {
@@ -206,7 +275,7 @@ impl Op {
     fn cells(&mut self, u: usize, j: usize, z: &Zone, k: usize, b: &Body, zb: f64, depth: f64, shift: f64, g: &str) -> Result<(), PluginError> {
         let (cx, cy) = ((b.min[0] + b.max[0]) / 2.0, (b.min[1] + b.max[1]) / 2.0);
         let (bx, by) = (b.max[0] - b.min[0] + 2.0, b.max[1] - b.min[1] + 2.0);
-        let sk = self.p(&format!("Field{u}_{j}"));
+        let sk = self.de(&self.p(&format!("Field{u}_{j}")));
         self.feat("sketch.create", json!({"plane": "XY", "offset": r4(zb), "name": sk}))?;
         run("sketch.rectangle.center", json!({"center": [r4(cx), r4(cy)], "corner": [r4(cx + bx / 2.0), r4(cy + by / 2.0)]}))?;
         run("sketch.finish", json!({}))?;
@@ -227,7 +296,6 @@ impl Op {
         let a = self.p(&format!("space{k}"));
         let w = self.p("w");
         let g = self.p(&format!("Lattice{u}"));
-        let est = self.est[k];
         match z.pattern.as_str() {
             "honeycomb" => {
                 // cells only where the zone is; the uncut top 0.5 mm (depth stops short) keeps the web one body
@@ -236,15 +304,8 @@ impl Op {
                 return Ok(g);
             }
             "honeycomb3d" => {
-                // slabs one cell high, every other one moved half a cell: the walls of one slab stand on the
-                // crossings of the next, a printable stand-in for the truncated octahedra of a 3D honeycomb
                 self.block(u, &g, b)?;
-                let (zs, ze) = (z0 - 1.0, z1 + 0.5);
-                let m = (((ze - zs) / est).ceil().max(1.0) as usize).min(12);
-                let hs = (ze - zs) / m as f64;
-                for j in 0..m {
-                    self.cells(u, j, z, k, b, zs + j as f64 * hs, hs, if j % 2 == 1 { est / 2.0 } else { 0.0 }, &g)?;
-                }
+                self.octahedra(u, k, b, &g)?;
                 return Ok(g);
             }
             "concentric" => return self.rings(u, k, b, piece),
@@ -266,7 +327,7 @@ impl Op {
                 _ => "0".to_string(),
             };
             let x = |zz: f64, s: &str| format!("-ceil({rk}/{a})*{a} + {off}*{a} + ({tan})*({zz} mm) {s} {w}/2");
-            let sk = self.p(&format!("Family{u}_{j}"));
+            let sk = self.de(&self.p(&format!("Family{u}_{j}")));
             self.feat("sketch.create", json!({"plane": {"origin": [r4(cx), r4(cy), r4(zm)], "x_dir": xd, "y_dir": [0, 0, 1]},
                                               "name": sk}))?;
             run("sketch.line", json!({"points": [[x(zb, "-"), format!("{zb} mm")], [x(zb, "+"), format!("{zb} mm")],
@@ -290,6 +351,54 @@ impl Op {
             self.feat("solid.extrude", ex)?;
         }
         self.clip(u, g, b)
+    }
+
+    /// 3D honeycomb: the truncated octahedra of a body-centred cubic lattice (cube edge a), each the
+    /// void of one cell, cut from `g`; between neighbours stays a wall w thick, square faces and hexagons
+    /// alike, so the walls run through all three directions. One cell is built (a cube trimmed by four
+    /// slabs across its body diagonals), patterned along the diagonal, up and across, and cut in one go.
+    fn octahedra(&mut self, u: usize, k: usize, b: &Body, g: &str) -> Result<(), PluginError> {
+        let (a, w) = (self.p(&format!("space{k}")), self.p("w"));
+        let (cx, cy, z0) = ((b.min[0] + b.max[0]) / 2.0, (b.min[1] + b.max[1]) / 2.0, b.min[2]);
+        // laid out once: 10 % spare cells, should the spacing parameter be made smaller by hand
+        let est = self.est[k] * 0.9;
+        let nx = (((b.max[0] - b.min[0]) / 2.0 + 1.5) / est).ceil() as usize;
+        let ny = (((b.max[1] - b.min[1]) / 2.0 + 1.5) / est).ceil() as usize;
+        let nz = ((b.max[2] - b.min[2] + 1.5) / est).ceil() as usize + 1;
+        let cells = 2 * nz * (2 * nx + 1) * (2 * ny + 1);
+        if cells > 6000 {
+            return Err(invalid("density", format!("3D honeycomb: {cells} cells, too fine for this zone; lower the density or set a larger wall spacing")));
+        }
+        let v = self.p(&format!("Cell{u}"));
+        let side = format!("{a} - {w}");
+        self.feat("solid.box", json!({"length": side, "width": side, "height": side, "center": [r4(cx), r4(cy), r4(z0)],
+            "operation": "new", "body_name": v, "name": self.p(&format!("Cell{u}"))}))?;
+        let big = r4(self.est[k] * 3.0 + 5.0);
+        for (i, (sa, sb)) in [(1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)].iter().enumerate() {
+            let sk = self.de(&self.p(&format!("Facet{u}_{i}")));
+            self.feat("sketch.create", json!({"plane": {"origin": [r4(cx), r4(cy), r4(z0)], "x_dir": [-sb, *sa, 0.0],
+                                                        "y_dir": [-sa, -sb, 2.0]}, "name": sk}))?;
+            run("sketch.rectangle.center", json!({"center": [0, 0], "corner": [big, big]}))?;
+            run("sketch.finish", json!({}))?;
+            self.feat("solid.extrude", json!({"sketch": sk, "distance": format!("{a}*sqrt(3)/2 - {w}"), "direction": "symmetric",
+                "operation": "intersect", "targets": [v], "name": self.p(&format!("Trim{u}_{i}"))}))?;
+        }
+        let mut all = vec![v.clone(), format!("{v}b1")];
+        self.feat("solid.pattern.rectangular", json!({"bodies": [v], "dir1": [1, 1, 1], "count1": 2,
+            "spacing1": format!("{a}*sqrt(3)/2"), "body_name_template": format!("{v}b{{i}}"), "name": self.p(&format!("Bcc{u}"))}))?;
+        if nz > 1 {
+            self.feat("solid.pattern.rectangular", json!({"bodies": all, "dir1": [0, 0, 1], "count1": nz, "spacing1": a,
+                "body_name_template": format!("{v}z{{i}}"), "name": self.p(&format!("Stack{u}"))}))?;
+            all.extend((1..=2 * (nz - 1)).map(|i| format!("{v}z{i}")));
+        }
+        let m = all.len();
+        let copies = (2 * nx + 1) * (2 * ny + 1) - 1;
+        self.feat("solid.pattern.rectangular", json!({"bodies": all, "dir1": [1, 0, 0], "count1": 2 * nx + 1, "spacing1": a,
+            "alignment": "center", "dir2": [0, 1, 0], "count2": 2 * ny + 1, "spacing2": a, "alignment2": "center",
+            "body_name_template": format!("{v}x{{i}}"), "name": self.p(&format!("Spread{u}"))}))?;
+        all.extend((1..=m * copies).map(|i| format!("{v}x{i}")));
+        self.feat("solid.combine", json!({"target": g, "tools": all, "operation": "cut", "name": self.p(&format!("Voids{u}"))}))?;
+        Ok(())
     }
 
     /// Concentric: rings that follow the zone's outline, one spacing apart, upright over its whole height.
@@ -473,7 +582,8 @@ fn infill(p: &Value) -> Result<Value, PluginError> {
     let taken: Vec<String> = params["parameters"].as_array().map(|a| a.iter().filter_map(|x| x["name"].as_str().map(String::from)).collect()).unwrap_or_default();
     let n = (1..1000).find(|n| !taken.iter().any(|t| t.starts_with(&format!("inf{n}_")))).unwrap_or(999);
     let mut op = Op { pre: format!("inf{n}_"), features: vec![], stop: p["stop_before"].as_str().unwrap_or("").to_string(),
-                      est: vec![0.0; 10], w_est: lines * lw };
+                      est: vec![0.0; 10], w_est: lines * lw, sketches: vec![],
+                      lang: p["lang"].as_str().unwrap_or("en").to_string() };
 
     op.param("line_width", &format!("{lw} mm"), false)?;
     op.param("layer_height", &format!("{lh} mm"), false)?;
@@ -575,6 +685,10 @@ fn infill(p: &Value) -> Result<Value, PluginError> {
         if z.space > 0.0 {
             op.param(&format!("space{k}"), &format!("{} mm", z.space), false)?;
             op.est[*k] = z.space;
+        } else if z.pattern == "honeycomb3d" {
+            let a = octa_spacing(op.w_est, z.input);
+            op.param(&format!("space{k}"), &format!("{a:.4} mm"), false)?;
+            op.est[*k] = a;
         } else {
             let f = spacing(&z.pattern).replace('W', &op.p("w")).replace("PHI", &op.p(&format!("density{k}")));
             op.param(&format!("space{k}"), &f, false)?;
@@ -641,6 +755,10 @@ fn infill(p: &Value) -> Result<Value, PluginError> {
 
     let tag = if feats.is_empty() { body.clone() } else { feats.join(", ") };
     run("timeline.group", json!({"name": format!("Infill: {tag}"), "features": op.features}))?;
+    if !op.sketches.is_empty() {
+        let tagn = op.pre.trim_start_matches("inf").trim_end_matches('_');
+        run("browser.group", json!({"folder": "sketches", "name": format!("Infill {tagn}"), "items": op.sketches}))?;
+    }
 
     let after = measure()?;
     let end = after.iter().find(|b| b.name == body).cloned();

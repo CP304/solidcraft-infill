@@ -4,11 +4,12 @@ A SolidCraft plugin that models slicer infill as real geometry. Pick a body, cli
 the Model ribbon, and the body becomes walls, top and bottom skins and an infill pattern of the
 density you ask for. Up to eight zones, each one side of a base plane (XY, XZ, YZ) or of a flat
 face of the part, with an offset, get their own pattern and density or wall spacing, for example
-dense around screw bosses and light in the field. The dialog is in German.
+dense around screw bosses and light in the field. The dialog is in English; a German language
+pack is included (see Languages).
 
 ![Housing lid in SolidCraft: honeycomb 15 % in the field, grid 50 % at the ends, 54 % less material](docs/live_lid_section.png)
 
-![Built from the German dialog in SolidCraft: grid 20 % in the field, honeycomb 40 % right of the YZ plane at x = 20](docs/live_zones_section.png)
+![Built from the dialog in SolidCraft: grid 20 % in the field, honeycomb 40 % right of the YZ plane at x = 20](docs/live_zones_section.png)
 
 <img src="docs/live_dialog_zones.png" alt="The dialog: + Zone 2 adds a zone, + Zone 3 below it the next" width="300"> <img src="docs/live_dialog.png" alt="Pattern gallery with concentric and 3D honeycomb" width="300">
 
@@ -19,18 +20,20 @@ what is in the model.
 
 | Setting (dialog) | Meaning |
 |---|---|
-| Körper | the body to fill (takes the current selection) |
-| Nur diese Features | fill only the geometry these features made, e.g. `Boss`; the rest stays solid |
-| Muster, Füllgrad %, Winkel ° | grid, honeycomb, triangles, stars (tri-hexagon), aligned rectilinear, cubic, lateral lattice, concentric and 3D honeycomb (approximated), each with a picture |
-| oder Wandabstand mm | 0: spacing from the density; otherwise this spacing, and the density is only reported |
-| Linienbreite, Schichthöhe, Wandlinien, Deck-/Bodenschichten | wall = loops × line width, skins = layers × layer height; plain number fields, no upper limit |
-| + Zone 2 hinzufügen | adds a zone with its own section; at its end + Zone 3 adds the next, up to zone 8. Unticking removes it. Zone 1 is the main setting |
-| Zone k: Trennen an, Fläche, Versatz mm | XY, XZ or YZ plane at the offset, or a flat face of the part moved by the offset along its normal |
-| Zone k: Zone liegt auf | the plus side (+X/+Y/+Z, whichever the normal is closest to) or the minus side |
-| Zone k: Muster, Füllgrad, Wandabstand | the settings of that zone; a later zone overrides the earlier ones where they overlap |
-| Füllgrad am echten Teil abgleichen | corrects the spacing until the measured fill meets the density (default on) |
+| Body | the body to fill (takes the current selection) |
+| Only these features | fill only the geometry these features made, e.g. `Boss`; the rest stays solid |
+| Pattern, Density %, Angle ° | grid, honeycomb, triangles, stars (tri-hexagon), aligned rectilinear, cubic, lateral lattice, concentric and a true 3D honeycomb (truncated octahedra), each with a picture |
+| or wall spacing mm | 0: spacing from the density; otherwise this spacing, and the density is only reported |
+| Line width, Layer height, Wall loops, Top/Bottom layers | wall = loops × line width, skins = layers × layer height; plain number fields, no upper limit |
+| + Add zone 2 | adds a zone with its own section; below it + Add zone 3 appears for the next, up to zone 8. Unticking removes it. Zone 1 is the main setting |
+| Zone k: Split at, Face, Offset mm | XY, XZ or YZ plane at the offset, or a flat face of the part moved by the offset along its normal |
+| Zone k: Zone lies on | the plus side (+X/+Y/+Z, whichever the normal is closest to) or the minus side |
+| Zone k: Pattern, Density, wall spacing | the settings of that zone; a later zone overrides the earlier ones where they overlap |
+| Calibrate density on the real part | corrects the spacing until the measured fill meets the density (default on) |
+| Feature names | English or Deutsch for the names in the timeline |
 
-Everything is ordinary SolidCraft features in one timeline folder, `Infill: <body>`. The settings
+Everything is ordinary SolidCraft features in one timeline folder, `Infill: <body>`, with readable
+names (`Infill 1 Walls`, `Infill 1 Fill 2`, …); its sketches sit in one browser group, `Infill 1`. The settings
 are design parameters (`inf1_line_width`, `inf1_density1`, …): change one and the infill
 rebuilds. Running the command again on another body uses `inf2_`, and so on.
 
@@ -43,6 +46,29 @@ honeycomb, the matching formulas for the line patterns). Measured fill after mat
 1. Get `infill.zip` (the release asset, or build it, see below).
 2. In SolidCraft: **Settings › Plugins › Install plugin…**, pick the zip and confirm. The
    **Infill** button appears on the Model ribbon.
+
+## Languages
+
+SolidCraft plugins carry one dialog language in their manifest, so each language is its own
+package of the same plugin. English is `infill.zip`; German is `infill-de.zip` (dialog, pattern
+names and the feature names in the timeline in German, `Infill 1 Wände`, …).
+
+To switch to German:
+
+1. Download `infill-de.zip` from the release.
+2. **Settings › Plugins › Install plugin…**, pick `infill-de.zip`, confirm replacing the installed
+   Infill, and approve it.
+3. Restart SolidCraft (an open app keeps the old dialog until then).
+
+Switching back works the same way with `infill.zip`. Designs made in either language rebuild in
+the other: the parameters (`inf1_…`) and the geometry are the same, only the names differ.
+
+The **Feature names** setting (Advanced) picks English or German names in either package.
+
+A further language is one file: copy `lang/de/plugin.json` to `lang/<code>/plugin.json`, translate
+the `title` and `description` texts (keep every key and `const` value) and set the `lang`
+field's default (`en` or `de`, the feature names). Build it like `infill-de.zip` in
+`build.ps1`. Pull requests welcome.
 
 ## Scripts and agents
 
@@ -101,9 +127,11 @@ pieces a pattern makes rebuild without stray bodies.
 
 ## Limits
 
-- Cubic and lateral lattices tilt their walls; the others are upright. 3D honeycomb is an
-  approximation built from slabs one cell high, every other one shifted half a cell, so each slab's
-  walls stand on the crossings of the one below.
+- Cubic and lateral lattices tilt their walls; the others are upright. 3D honeycomb is a real
+  space-filling lattice: truncated octahedra on a body-centred cubic grid, walls of the infill width
+  between every pair of neighbours (squares and hexagons), closed cells in all three directions.
+  Its density follows exactly from the cell geometry, so it is not calibrated; the part's edges
+  move the real fill a few percent. It is the slowest pattern (about ten minutes on a 120 × 80 mm plate).
 - Gyroid is not in this version: sine walls built from SolidCraft features made the booleans too
   slow (minutes per zone) and unreliable.
 - Concentric rings follow the zone's outline, at most six; their count is laid out once, so they
@@ -129,8 +157,8 @@ cargo install wasm-tools --locked
 ```
 
 `build.ps1` compiles `infill-src`, wraps it as a component into `infill/infill.wasm`, runs
-`solidcraft-cli plugin check` and `plugin test --require-cases` (four cases on
-`tests/plate_with_boss.sc`) and writes `infill.zip`.
+`solidcraft-cli plugin check` and `plugin test --require-cases` (five cases on
+`tests/plate_with_boss.sc`; `-NoTest` skips them) and writes `infill.zip` and `infill-de.zip`.
 
 ## License
 
